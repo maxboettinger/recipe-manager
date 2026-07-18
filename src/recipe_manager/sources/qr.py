@@ -1,10 +1,24 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import httpx
 import zxingcpp
-from PIL import Image
+from PIL import Image, ImageOps
+
+
+def _attempts(image: Image.Image) -> Iterator[Image.Image]:
+    """Yield progressively more aggressive preprocessed variants of `image`.
+
+    Used as a retry ladder for photographed (angled/low-res) QR codes: plain
+    grayscale + autocontrast first, then 2x and 3x LANCZOS upscales of that
+    grayscale image.
+    """
+    gray = ImageOps.autocontrast(ImageOps.grayscale(image))
+    yield gray
+    for factor in (2, 3):
+        yield gray.resize((gray.width * factor, gray.height * factor), Image.LANCZOS)
 
 
 def decode_qr(path: Path) -> str | None:
@@ -16,8 +30,19 @@ def decode_qr(path: Path) -> str | None:
             # same OSError as an "unraisable exception" instead of letting it propagate.
             image.load()
             results = zxingcpp.read_barcodes(image)
+            url = _first_url(results)
+            if url is not None:
+                return url
+            for attempt in _attempts(image):
+                url = _first_url(zxingcpp.read_barcodes(attempt))
+                if url is not None:
+                    return url
     except (OSError, TypeError):
         return None
+    return None
+
+
+def _first_url(results) -> str | None:
     for result in results:
         text = result.text or ""
         if text.startswith(("http://", "https://")):
