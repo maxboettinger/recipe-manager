@@ -35,13 +35,14 @@ def test_card_to_recipe_picks_serving_amount():
 
 
 def test_merge_online_wins_card_fills_gaps():
-    online = Recipe(title="Online Title", description="", tips=[], card_number=None,
-                    total_time="40 Min.")
+    online = Recipe(
+        title="Online Title", description="", tips=[], card_number=None, total_time="40 Min."
+    )
     card = card_to_recipe(_card(), servings=2)
     merged = merge_recipes(online, card)
-    assert merged.title == "Online Title"          # online wins
-    assert merged.total_time == "40 Min."           # online wins
-    assert merged.card_number == "24"               # card fills gap
+    assert merged.title == "Online Title"  # online wins
+    assert merged.total_time == "40 Min."  # online wins
+    assert merged.card_number == "24"  # card fills gap
     assert merged.tips == ["Mit Margarine bestreichen."]  # card fills gap
 
 
