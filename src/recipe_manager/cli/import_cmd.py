@@ -68,6 +68,9 @@ def _finish(
                 }
             )
         else:
+            # Unreachable when as_json: the as_json branch above always takes
+            # outcome.recipe directly (confirm() bypassed), so recipe is never
+            # falsy here under --json — this skip path only fires interactively.
             if not as_json:
                 console.print(f"[dim]Übersprungen: {outcome.recipe.title}[/]")
             payload_outcomes.append(

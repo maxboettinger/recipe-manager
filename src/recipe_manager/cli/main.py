@@ -1,4 +1,5 @@
 import functools
+import json
 
 import click
 
@@ -27,7 +28,11 @@ def handle_errors(fn):
         try:
             return fn(*args, **kwargs)
         except RecipeManagerError as exc:
-            console.print(f"[red]Error:[/] {exc}")
+            ctx = click.get_current_context(silent=True)
+            if ctx and ctx.obj and ctx.obj.get("json"):
+                click.echo(json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False))
+            else:
+                console.print(f"[red]Error:[/] {exc}")
             raise SystemExit(1) from exc
         except (SystemExit, click.exceptions.Abort, click.ClickException):
             raise
@@ -35,7 +40,15 @@ def handle_errors(fn):
             ctx = click.get_current_context(silent=True)
             if ctx and ctx.obj and ctx.obj.get("verbose"):
                 console.print_exception()
-            console.print(f"[red]Unexpected error:[/] {type(exc).__name__}: {exc}")
+            if ctx and ctx.obj and ctx.obj.get("json"):
+                click.echo(
+                    json.dumps(
+                        {"ok": False, "error": f"{type(exc).__name__}: {exc}"},
+                        ensure_ascii=False,
+                    )
+                )
+            else:
+                console.print(f"[red]Unexpected error:[/] {type(exc).__name__}: {exc}")
             raise SystemExit(1) from exc
 
     return wrapper

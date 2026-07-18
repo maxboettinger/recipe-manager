@@ -60,7 +60,10 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`. A globa
 or `recipes --json doctor`) switches `import` and `doctor` to a single
 machine-readable JSON object on stdout instead of rich output; `import` also
 becomes non-interactive in this mode (confirmation and candidate prompts are
-skipped, first candidate is taken).
+skipped, first candidate is taken). The "exactly one JSON object on stdout"
+contract holds even when a command fails outright (bad config, network error,
+anything else raised) — any command run under `--json` prints
+`{"ok": false, "error": "..."}` and exits 1 instead of rich error text.
 
 ## How the Hello Fresh pipeline works
 

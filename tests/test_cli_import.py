@@ -254,6 +254,98 @@ def test_json_flag_archive_none_when_nothing_accepted(tmp_path, monkeypatch):
     assert payload["archive"] is None
 
 
+def test_json_output_preserves_umlauts_unescaped(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    recipe = Recipe(title="Zwiebelkuchen mit Käse", servings="2")
+    outcomes = [ImportOutcome("Zwiebelkuchen", recipe=recipe)]
+    with (
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
+        patch("recipe_manager.cli.import_cmd.open_in_paprika"),
+    ):
+        hf_cls.return_value.run.return_value = outcomes
+        result = CliRunner().invoke(
+            cli,
+            [
+                "--json",
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    # ensure_ascii=False is pinned: raw stdout carries the literal umlaut, not ä.
+    assert "Käse" in result.output
+    payload = json.loads(result.output)
+    assert payload["outcomes"][0]["title"] == "Zwiebelkuchen mit Käse"
+
+
+def test_servings_boundary_2_accepted(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with (
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
+        patch("recipe_manager.cli.import_cmd.open_in_paprika"),
+    ):
+        hf_cls.return_value.run.return_value = [ImportOutcome("X", recipe=RECIPE)]
+        result = CliRunner().invoke(
+            cli,
+            [
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--servings",
+                "2",
+                "--yes",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    _, kwargs = hf_cls.return_value.run.call_args
+    assert kwargs["servings"] == 2
+
+
+def test_servings_boundary_4_accepted(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with (
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
+        patch("recipe_manager.cli.import_cmd.open_in_paprika"),
+    ):
+        hf_cls.return_value.run.return_value = [ImportOutcome("X", recipe=RECIPE)]
+        result = CliRunner().invoke(
+            cli,
+            [
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--servings",
+                "4",
+                "--yes",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    _, kwargs = hf_cls.return_value.run.call_args
+    assert kwargs["servings"] == 4
+
+
+def test_servings_boundary_5_rejected(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with patch("recipe_manager.cli.import_cmd.HelloFreshImporter"):
+        result = CliRunner().invoke(
+            cli, ["import", "hellofresh", "--title", "X", "--servings", "5"]
+        )
+    assert result.exit_code == 2
+
+
 def test_hint_is_rendered(monkeypatch, tmp_path):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
     outcome = ImportOutcome(

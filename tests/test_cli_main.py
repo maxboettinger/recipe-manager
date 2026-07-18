@@ -1,3 +1,6 @@
+import json
+from unittest.mock import patch
+
 import click
 import pytest
 from click.testing import CliRunner
@@ -69,3 +72,34 @@ def test_handle_errors_hides_traceback_without_verbose():
     assert result.exit_code == 1
     assert "Traceback" not in result.output
     assert "Unexpected error" in result.output
+
+
+def test_json_error_envelope_for_config_error(tmp_path, monkeypatch):
+    # Reproduces the real "malformed config.toml -> ConfigError" case end-to-end
+    # through a command decorated with handle_errors, under --json.
+    cfg_dir = tmp_path / "cfg"
+    cfg_dir.mkdir()
+    (cfg_dir / "config.toml").write_text("vision_model = ")  # invalid TOML
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(cfg_dir))
+
+    result = CliRunner().invoke(cli, ["--json", "import", "hellofresh", "--title", "X"])
+
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    assert payload["ok"] is False
+    assert payload["error"]
+    assert result.output.count("\n") == 1
+
+
+def test_json_error_envelope_for_unexpected_exception(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with patch(
+        "recipe_manager.cli.import_cmd.load_config", side_effect=ValueError("kaputt")
+    ):
+        result = CliRunner().invoke(cli, ["--json", "import", "hellofresh", "--title", "X"])
+
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    assert payload["ok"] is False
+    assert payload["error"] == "ValueError: kaputt"
+    assert result.output.count("\n") == 1
