@@ -82,6 +82,17 @@ def test_fetch_recipe_raises_source_not_found_on_404():
         fetch_recipe("https://www.hellofresh.de/recipes/gone-1", client)
 
 
+def test_fetch_recipe_drops_utensils_with_no_usable_label():
+    html = (FIXTURES / "hf_recipe_page.html").read_text()
+    html = html.replace(
+        '"utensils":[{"name":"Backblech"}]',
+        '"utensils":[{"name":"Backblech"},{},{"foo":"bar"}]',
+    )
+    client = _client(html)
+    r = fetch_recipe("https://www.hellofresh.de/recipes/x-1", client, servings=2)
+    assert r.utensils == ["Backblech"]
+
+
 def test_search_filters_irrelevant_candidates():
     html = (
         '<script id="__NEXT_DATA__" type="application/json">'

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import tomli_w
 
+from recipe_manager.errors import ConfigError
+
 DEFAULT_MODEL = "google/gemini-3-flash-preview"
 
 KEY_ENV = {"openrouter": "OPENROUTER_API_KEY", "mistral": "MISTRAL_API_KEY"}
@@ -32,7 +34,10 @@ def load_config() -> Config:
     path = config_dir() / "config.toml"
     if not path.exists():
         return Config()
-    data = tomllib.loads(path.read_text())
+    try:
+        data = tomllib.loads(path.read_text())
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"Invalid config file {path}: {exc}") from exc
     known = {f.name for f in dataclasses.fields(Config)}
     return Config(**{k: v for k, v in data.items() if k in known})
 
@@ -55,7 +60,10 @@ def get_key(name: str) -> str | None:
         return os.environ[env]
     path = _keys_path()
     if path.exists():
-        return json.loads(path.read_text()).get(name)
+        try:
+            return json.loads(path.read_text()).get(name)
+        except json.JSONDecodeError as exc:
+            raise ConfigError(f"Invalid keys file {path}: {exc}") from exc
     return None
 
 
@@ -63,7 +71,13 @@ def set_key(name: str, value: str) -> Path:
     directory = config_dir()
     directory.mkdir(parents=True, exist_ok=True)
     path = _keys_path()
-    keys = json.loads(path.read_text()) if path.exists() else {}
+    if path.exists():
+        try:
+            keys = json.loads(path.read_text())
+        except json.JSONDecodeError as exc:
+            raise ConfigError(f"Invalid keys file {path}: {exc}") from exc
+    else:
+        keys = {}
     keys[name] = value
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:

@@ -115,7 +115,11 @@ def _parse_recipe(raw: dict, servings: int) -> Recipe:
         categories=["HelloFresh", *tags],
         tags=tags,
         allergens=[a["name"] for a in raw.get("allergens") or [] if a.get("name")],
-        utensils=[u.get("name") or u.get("type") for u in raw.get("utensils") or [] if u],
+        utensils=[
+            label
+            for u in raw.get("utensils") or []
+            if u and (label := (u.get("name") or u.get("type")))
+        ],
         source="HelloFresh",
         source_url=source_url,
         image_url=image_url,

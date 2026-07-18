@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import httpx
+from pydantic import ValidationError
 
 from recipe_manager.config import Config, get_key
 from recipe_manager.errors import ExtractionError, RecipeManagerError, SourceNotFound
@@ -79,7 +80,7 @@ class HelloFreshImporter:
     def _fetch_outcome(self, url: str, servings: int) -> ImportOutcome:
         try:
             return ImportOutcome(url, recipe=fetch_recipe(url, self.client, servings))
-        except (RecipeManagerError, httpx.HTTPError) as exc:
+        except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError) as exc:
             return ImportOutcome(url, error=str(exc))
 
     def _extract_outcome(
@@ -102,5 +103,5 @@ class HelloFreshImporter:
             if recipe is None:
                 raise SourceNotFound(f"Rezept nicht gefunden: {ref}")
             return ImportOutcome(ref, recipe=recipe)
-        except (RecipeManagerError, httpx.HTTPError) as exc:
+        except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError) as exc:
             return ImportOutcome(ref, error=str(exc))

@@ -25,6 +25,14 @@ def handle_errors(fn):
         except RecipeManagerError as exc:
             console.print(f"[red]Error:[/] {exc}")
             raise SystemExit(1) from exc
+        except (SystemExit, click.exceptions.Abort, click.ClickException):
+            raise
+        except Exception as exc:
+            ctx = click.get_current_context(silent=True)
+            if ctx and ctx.obj and ctx.obj.get("verbose"):
+                console.print_exception()
+            console.print(f"[red]Unexpected error:[/] {type(exc).__name__}: {exc}")
+            raise SystemExit(1) from exc
 
     return wrapper
 

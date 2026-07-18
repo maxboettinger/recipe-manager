@@ -6,7 +6,7 @@ import httpx
 from rich.table import Table
 
 from recipe_manager import config
-from recipe_manager.cli.main import cli, console
+from recipe_manager.cli.main import cli, console, handle_errors
 from recipe_manager.sources.hellofresh_web import BASE, HEADERS
 
 
@@ -28,6 +28,7 @@ def _check_zxing() -> bool:
 
 
 @cli.command("doctor")
+@handle_errors
 def doctor() -> None:
     """Check that recipe-manager is ready to use."""
     checks = [

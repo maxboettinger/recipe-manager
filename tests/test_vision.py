@@ -100,6 +100,16 @@ def test_images_are_downscaled(tmp_path):
     assert max(img.size) <= 2000
 
 
+def test_encode_image_wraps_unreadable_image(tmp_path):
+    bad = tmp_path / "bad.jpg"
+    bad.write_bytes(b"not actually an image")
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_completion(GOOD)))
+    )
+    with pytest.raises(ExtractionError):
+        extract_card([bad], "k", "m", client=client)
+
+
 def test_extract_card_tolerates_null_ingredient_name(tmp_path):
     partial = json.dumps(
         {

@@ -81,6 +81,15 @@ def test_failed_outcome_sets_exit_code(tmp_path, monkeypatch):
     assert "nicht gefunden" in result.output
 
 
+def test_unexpected_error_rendered_short(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls:
+        hf_cls.return_value.run.side_effect = RuntimeError("boom")
+        result = CliRunner().invoke(cli, ["import", "hellofresh", "--title", "X", "--yes"])
+    assert result.exit_code == 1
+    assert "Unexpected error" in result.output and "boom" in result.output
+
+
 def test_import_url_command(tmp_path, monkeypatch):
     result, _ = _run(
         [

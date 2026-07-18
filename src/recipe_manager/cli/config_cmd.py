@@ -3,7 +3,7 @@ import dataclasses
 import click
 
 from recipe_manager import config
-from recipe_manager.cli.main import cli, console
+from recipe_manager.cli.main import cli, console, handle_errors
 
 _FIELDS = {f.name: f.type for f in dataclasses.fields(config.Config)}
 
@@ -15,6 +15,7 @@ def config_group() -> None:
 
 @config_group.command("get")
 @click.argument("key", type=click.Choice(sorted(_FIELDS)))
+@handle_errors
 def config_get(key: str) -> None:
     console.print(str(getattr(config.load_config(), key)))
 
@@ -22,6 +23,7 @@ def config_get(key: str) -> None:
 @config_group.command("set")
 @click.argument("key", type=click.Choice(sorted(_FIELDS)))
 @click.argument("value")
+@handle_errors
 def config_set(key: str, value: str) -> None:
     cfg = config.load_config()
     current = getattr(cfg, key)
@@ -38,5 +40,6 @@ def config_set(key: str, value: str) -> None:
 
 
 @config_group.command("path")
+@handle_errors
 def config_path() -> None:
     console.print(str(config.config_dir() / "config.toml"))

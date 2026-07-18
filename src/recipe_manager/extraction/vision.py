@@ -25,7 +25,10 @@ PROMPT = (
 
 
 def _encode_image(path: Path) -> str:
-    img = Image.open(path).convert("RGB")
+    try:
+        img = Image.open(path).convert("RGB")
+    except OSError as exc:
+        raise ExtractionError(f"Cannot read image {path}: {exc}") from exc
     img.thumbnail((MAX_UPLOAD_PX, MAX_UPLOAD_PX))
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=85)

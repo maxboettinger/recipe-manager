@@ -46,3 +46,12 @@ def test_config_set_non_integer_value_fails_cleanly(monkeypatch, tmp_path):
     assert result.exit_code != 0
     assert "integer" in result.output
     assert "Traceback" not in result.output
+
+
+def test_corrupted_config_fails_cleanly(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    (tmp_path / "config.toml").write_text("not [valid toml")
+    result = CliRunner().invoke(cli, ["config", "get", "default_servings"])
+    assert result.exit_code == 1
+    assert "Invalid config file" in result.output
+    assert "Traceback" not in result.output

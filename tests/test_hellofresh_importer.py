@@ -86,6 +86,17 @@ def test_title_only_search_not_found_is_error():
     assert outcomes[0].error is not None
 
 
+def test_extraction_oserror_isolated():
+    def raising_extract(images):
+        raise OSError("disk")
+
+    imp = HelloFreshImporter(Config(), client=object(), extract=raising_extract)
+    outcomes = imp.run([Path("front.jpg")], offline=True)
+    assert len(outcomes) == 1
+    assert outcomes[0].error is not None
+    assert "disk" in outcomes[0].error
+
+
 def test_fetch_failure_isolated(importer):
     with (
         patch("recipe_manager.importers.hellofresh.decode_qr", return_value="https://hf.li/x"),
