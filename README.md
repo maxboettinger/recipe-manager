@@ -1,0 +1,114 @@
+# recipe-manager
+
+A CLI (`recipes`) that imports recipes into [Paprika 3](https://www.paprikaapp.com/)
+with maximum metadata richness. v1 ships two importers:
+
+- **hellofresh** — photographed Hello Fresh (Germany) recipe cards (front/back), or a
+  direct hellofresh.de recipe URL.
+- **url** — any of the 500+ sites supported by [`recipe-scrapers`](https://github.com/hhursev/recipe-scrapers).
+
+Recipes are written as a `.paprikarecipes` archive (Paprika's native import format —
+zero auth, photos embedded, categories auto-created) and opened in Paprika automatically.
+
+## Install
+
+```bash
+uv tool install .
+```
+
+This installs the `recipes` command on your PATH. (For local development, see
+[Development](#development) below instead.)
+
+## Quickstart
+
+```bash
+# Optional but recommended: enables photo-only card extraction (no readable QR / no match).
+recipes keys set openrouter
+
+# Photograph both sides of a Hello Fresh card and import:
+recipes import hellofresh front.jpg back.jpg
+
+# Or import directly from a known recipe URL (no photo needed):
+recipes import hellofresh --url "https://www.hellofresh.de/recipes/<slug>-<id>"
+
+# Or import from any recipe website:
+recipes import url "https://example.com/some-recipe"
+```
+
+Each run shows a preview (title, ingredients, steps, photo) and asks
+`[y]es / [e]dit / [s]kip` before writing anything. Pass `--yes` to accept
+everything without prompting (useful for batches).
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `recipes import hellofresh IMAGE...` | Import from photographed card(s); see options below. |
+| `recipes import url URL...` | Import one or more recipes from any supported website. |
+| `recipes keys set\|list\|path` | Store/inspect/locate API keys (`openrouter`, `mistral`). |
+| `recipes config get\|set\|path` | Read/write config (`vision_model`, `output_dir`, `default_servings`). |
+| `recipes doctor` | Check Python version, QR decoder, key, config dir, and network reachability. |
+
+`import hellofresh` options: `--title TEXT` (search by title, skip extraction),
+`--url URL` (exact recipe URL, skips QR/search entirely), `--servings N` (2/3/4,
+defaults to `default_servings` from config), `--yes`, `--offline` (card images
+only, no web lookups), `--output DIR`, `--no-open` (don't launch Paprika).
+`import url` shares `--yes`, `--output`, `--no-open`.
+
+Every command supports `-v/--verbose` (show tracebacks) and `--version`.
+
+## How the Hello Fresh pipeline works
+
+1. **QR first.** The card back's QR code is decoded locally with `zxing-cpp` (free,
+   exact, no LLM call) and resolved to the canonical `hellofresh.de/recipes/<slug>`
+   URL, which is then fetched and parsed directly.
+2. **Fallback: vision extraction + online search.** If no QR is present or it doesn't
+   decode, both card images are sent to a vision LLM (Gemini via OpenRouter, one call,
+   strict JSON schema) to read the title/ingredients/steps off the photos. The
+   extracted title is then searched on hellofresh.de to find and fetch the matching
+   online recipe page, which has cleaner structured data than OCR alone.
+3. **Merge.** Online data wins field-by-field; the card extraction fills in anything
+   the online page is missing. If nothing is found online (or `--offline` is passed),
+   the card-only extraction is used as-is.
+
+**Known v1 limitations, worth knowing:**
+
+- **QR reliability.** A clean QR photo decodes essentially every time. A blurry,
+  glare-affected, or partially cropped photo may not decode at all — there's no
+  retry/enhancement step in v1. If that happens, the fallback path (above) kicks in
+  automatically as long as the card images are still passed in.
+- **`--title` search is currently limited.** hellofresh.de's live search page no
+  longer server-renders its results (client-side rendering only), so title-based
+  search may return no candidates even for a real recipe. Prefer `--url` with the
+  exact recipe URL as the reliable manual fallback whenever you have it.
+- **Vision extraction needs a key.** The photo-based fallback (step 2 above) calls
+  out to OpenRouter and requires `recipes keys set openrouter` first; without a key
+  it fails fast with a clear error (cost: $0, no partial charges).
+- **One card per run.** If you pass images from *multiple different* cards in a
+  single invocation and *any* QR resolves, the non-QR images are silently ignored
+  (only the resolved QR recipes are imported). Run each card separately to be safe.
+
+## Configuration & keys
+
+- Config: `~/.config/recipe-manager/config.toml` (override the directory with the
+  `RECIPE_MANAGER_CONFIG` env var). Run `recipes config path` to print the exact
+  location on your machine.
+- Keys: `~/.config/recipe-manager/keys.json`, written with `0600` permissions and
+  never echoed to the terminal or shell history. Run `recipes keys path` to print
+  the location. Resolution order: environment variable (`OPENROUTER_API_KEY`,
+  `MISTRAL_API_KEY`) beats the stored key.
+- Run `recipes doctor` any time to check that everything (Python version, QR
+  decoder, key, config dir, network) is in order.
+
+## Development
+
+```bash
+uv sync              # install deps into .venv
+uv run pytest        # run the test suite (offline — no network/keys needed)
+uv run ruff check .  # lint
+```
+
+Architecture: `src/recipe_manager/{importers,sources,extraction,export}` — importers
+orchestrate, sources fetch/parse, extraction handles vision calls, export builds the
+Paprika archive. See `docs/superpowers/specs/2026-07-18-recipe-manager-design.md` for
+the full design spec.
