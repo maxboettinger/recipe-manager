@@ -21,7 +21,7 @@ def test_keys_set_and_list(monkeypatch, tmp_path):
 def test_keys_path(monkeypatch, tmp_path):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
     result = CliRunner().invoke(cli, ["keys", "path"])
-    assert str(tmp_path / "keys.json") in result.output
+    assert str(tmp_path / "keys.json") in result.output.replace("\n", "")
 
 
 def test_config_set_get_path(monkeypatch, tmp_path):
@@ -30,10 +30,19 @@ def test_config_set_get_path(monkeypatch, tmp_path):
     assert runner.invoke(cli, ["config", "set", "default_servings", "4"]).exit_code == 0
     result = runner.invoke(cli, ["config", "get", "default_servings"])
     assert "4" in result.output
-    assert str(tmp_path / "config.toml") in runner.invoke(cli, ["config", "path"]).output
+    path_result = runner.invoke(cli, ["config", "path"]).output.replace("\n", "")
+    assert str(tmp_path / "config.toml") in path_result
 
 
 def test_config_set_unknown_key_fails(monkeypatch, tmp_path):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
     result = CliRunner().invoke(cli, ["config", "set", "nope", "1"])
     assert result.exit_code != 0
+
+
+def test_config_set_non_integer_value_fails_cleanly(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    result = CliRunner().invoke(cli, ["config", "set", "default_servings", "abc"])
+    assert result.exit_code != 0
+    assert "integer" in result.output
+    assert "Traceback" not in result.output

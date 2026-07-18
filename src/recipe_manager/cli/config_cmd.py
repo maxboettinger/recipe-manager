@@ -25,7 +25,14 @@ def config_get(key: str) -> None:
 def config_set(key: str, value: str) -> None:
     cfg = config.load_config()
     current = getattr(cfg, key)
-    setattr(cfg, key, int(value) if isinstance(current, int) else value)
+    if isinstance(current, int):
+        try:
+            coerced = int(value)
+        except ValueError:
+            raise click.BadParameter(f"{key} expects an integer, got {value!r}") from None
+    else:
+        coerced = value
+    setattr(cfg, key, coerced)
     path = config.save_config(cfg)
     console.print(f"[green]✓[/] {key} = {value} ({path})")
 

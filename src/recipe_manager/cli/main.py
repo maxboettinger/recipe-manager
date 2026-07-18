@@ -5,7 +5,7 @@ from rich.console import Console
 
 from recipe_manager.errors import RecipeManagerError
 
-console = Console(width=200)
+console = Console()
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
