@@ -32,7 +32,11 @@ def _finish(
         if outcome.error:
             failed = True
             console.print(f"[red]✗ {outcome.source_ref}: {outcome.error}[/]")
+            if outcome.hint:
+                console.print(f"[dim]{outcome.hint}[/]")
             continue
+        if outcome.hint:
+            console.print(f"[dim]{outcome.hint}[/]")
         recipe = ui.confirm(outcome.recipe, assume_yes=yes)
         if recipe:
             accepted.append(recipe)

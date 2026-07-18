@@ -3,6 +3,7 @@ from unittest.mock import patch
 from click.testing import CliRunner
 
 from recipe_manager.cli.main import cli
+from recipe_manager.importers.hellofresh import HelloFreshImporter
 from recipe_manager.models import ImportOutcome, Recipe
 
 RECIPE = Recipe(title="Bunny Burger", servings="2")
@@ -107,3 +108,19 @@ def test_import_url_command(tmp_path, monkeypatch):
     )
     assert result.exit_code == 0
     assert list((tmp_path / "o").glob("*.paprikarecipes"))
+
+
+def test_hint_is_rendered(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    outcome = ImportOutcome(
+        "Bunny Burger",
+        recipe=Recipe(title="Bunny Burger"),
+        hint="Tipp: 'recipes keys set brave' aktiviert die Online-Titelsuche.",
+    )
+    with patch.object(HelloFreshImporter, "run", return_value=[outcome]):
+        result = CliRunner().invoke(
+            cli,
+            ["import", "hellofresh", "--title", "Bunny Burger", "--yes", "--no-open",
+             "--output", str(tmp_path)],
+        )
+    assert "keys set brave" in result.output

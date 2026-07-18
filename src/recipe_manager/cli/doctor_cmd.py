@@ -32,21 +32,24 @@ def _check_zxing() -> bool:
 def doctor() -> None:
     """Check that recipe-manager is ready to use."""
     checks = [
-        ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0]),
-        ("QR decoder (zxing-cpp)", _check_zxing(), ""),
+        ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0], True),
+        ("QR decoder (zxing-cpp)", _check_zxing(), "", True),
         ("OpenRouter key", bool(config.get_key("openrouter")),
-         "recipes keys set openrouter"),
-        ("Config dir", True, str(config.config_dir())),
-        ("hellofresh.de reachable", _check_network(), ""),
+         "recipes keys set openrouter", True),
+        ("Brave Search key (optional)", bool(config.get_key("brave")),
+         "recipes keys set brave — aktiviert die Online-Titelsuche", False),
+        ("Config dir", True, str(config.config_dir()), True),
+        ("hellofresh.de reachable", _check_network(), "", True),
     ]
     table = Table(title="recipes doctor")
     table.add_column("Check")
     table.add_column("Status")
     table.add_column("Detail", style="dim")
     ok = True
-    for name, passed, detail in checks:
-        ok = ok and passed
-        table.add_row(name, "[green]✓[/]" if passed else "[red]✗[/]", detail)
+    for name, passed, detail, required in checks:
+        ok = ok and (passed or not required)
+        symbol = "[green]✓[/]" if passed else ("[red]✗[/]" if required else "[yellow]○[/]")
+        table.add_row(name, symbol, detail)
     console.print(table)
     if not ok:
         raise SystemExit(1)
