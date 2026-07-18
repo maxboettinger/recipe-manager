@@ -47,7 +47,7 @@ everything without prompting (useful for batches).
 | `recipes import url URL...` | Import one or more recipes from any supported website. |
 | `recipes keys set\|list\|path` | Store/inspect/locate API keys (`openrouter`, `mistral`, `brave`). |
 | `recipes config get\|set\|path` | Read/write config (`vision_model`, `output_dir`, `default_servings`). |
-| `recipes doctor` | Check Python version, QR decoder, key, config dir, and network reachability. |
+| `recipes doctor` | Check Python version, QR decoder, keys, config dir, and network reachability. |
 
 `import hellofresh` options: `--title TEXT` (search by title, skip extraction),
 `--url URL` (exact recipe URL, skips QR/search entirely), `--servings N` (2/3/4,

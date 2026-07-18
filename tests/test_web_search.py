@@ -89,3 +89,30 @@ def test_invalid_json_raises_source_not_found():
     with make_client(lambda r: httpx.Response(200, text="<html>not json</html>")) as client:
         with pytest.raises(SourceNotFound):
             search_brave("x", client, "k")
+
+
+def test_truthy_non_dict_body_raises_source_not_found():
+    """200 with json=[1, 2] → raises SourceNotFound"""
+    with make_client(lambda r: httpx.Response(200, json=[1, 2])) as client:
+        with pytest.raises(SourceNotFound):
+            search_brave("x", client, "k")
+
+
+def test_non_dict_web_field_returns_empty_list():
+    """200 with json={"web": "oops"} → returns []"""
+    with make_client(lambda r: httpx.Response(200, json={"web": "oops"})) as client:
+        assert search_brave("x", client, "k") == []
+
+
+def test_title_with_quotes_sanitized_in_query():
+    """title 'Omas "beste" Knödel' → q param has no inner double quotes"""
+    seen = {}
+
+    def handler(request):
+        seen["q"] = dict(request.url.params)["q"]
+        return brave_response([])
+
+    with make_client(handler) as client:
+        search_brave('Omas "beste" Knödel', client, "k")
+    # Quotes replaced with spaces; outer quotes remain
+    assert seen["q"] == 'site:hellofresh.de/recipes "Omas  beste  Knödel"'

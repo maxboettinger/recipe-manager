@@ -18,9 +18,11 @@ TITLE_SUFFIX = re.compile(r"\s*(?:Rezept\s*)?\|\s*HelloFresh\s*$", re.IGNORECASE
 
 def search_brave(title: str, client: httpx.Client, api_key: str) -> list[Candidate]:
     """Find hellofresh.de recipe pages for a title via the Brave Search API."""
+    # Sanitize quotes in title to prevent injection in quoted phrase
+    sanitized_title = title.replace('"', ' ')
     resp = client.get(
         BRAVE_ENDPOINT,
-        params={"q": f'site:hellofresh.de/recipes "{title}"', "count": 10},
+        params={"q": f'site:hellofresh.de/recipes "{sanitized_title}"', "count": 10},
         headers={"X-Subscription-Token": api_key, "Accept": "application/json"},
     )
     try:
@@ -30,9 +32,20 @@ def search_brave(title: str, client: httpx.Client, api_key: str) -> list[Candida
             f"Brave Search returned {exc.response.status_code} for {exc.request.url}"
         ) from exc
     try:
-        results = ((resp.json() or {}).get("web") or {}).get("results") or []
+        body = resp.json()
     except ValueError as exc:
         raise SourceNotFound(f"Brave Search returned invalid JSON: {exc}") from exc
+    # Type-guard: body must be a dict
+    if not isinstance(body, dict):
+        raise SourceNotFound("Brave Search returned non-dict JSON body")
+    # Type-guard: web field must be a dict (or missing)
+    web = body.get("web")
+    if not isinstance(web, dict):
+        return []
+    # Type-guard: results must be a list (or missing)
+    results = web.get("results")
+    if not isinstance(results, list):
+        return []
     found: dict[str, str] = {}
     for item in results:
         if not isinstance(item, dict):

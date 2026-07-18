@@ -131,6 +131,7 @@ def test_web_search_consulted_only_when_search_empty():
     with (
         patch("recipe_manager.importers.hellofresh.search", return_value=[]),
         patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
     ):
         outcomes = imp.run([], title="Bunny Burger")
     assert seen == ["Bunny Burger"]
@@ -146,6 +147,7 @@ def test_web_search_skipped_when_search_has_hits():
     with (
         patch("recipe_manager.importers.hellofresh.search", return_value=FALLBACK),
         patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
     ):
         outcomes = imp.run([], title="Bunny Burger")
     assert seen == []
