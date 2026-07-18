@@ -64,6 +64,22 @@ def test_parses_filters_dedupes_and_strips_title_suffix():
     assert candidates[1].title == "Zweiter Treffer"
 
 
+def test_host_matching_is_case_insensitive_but_path_is_not():
+    results = [
+        {
+            "title": "Uppercase Host | HelloFresh",
+            "url": "HTTPS://WWW.HELLOFRESH.DE/recipes/abc-1",
+        },
+        {
+            "title": "Uppercase Path | HelloFresh",
+            "url": "https://www.hellofresh.de/RECIPES/abc-2",
+        },
+    ]
+    with make_client(lambda r: brave_response(results)) as client:
+        candidates = search_brave("x", client, "k")
+    assert [c.url for c in candidates] == ["HTTPS://WWW.HELLOFRESH.DE/recipes/abc-1"]
+
+
 def test_caps_at_ten_candidates():
     results = [
         {"title": f"R{i}", "url": f"https://www.hellofresh.de/recipes/r-{i}"} for i in range(15)

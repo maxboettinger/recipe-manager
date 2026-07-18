@@ -222,6 +222,22 @@ def test_fetch_validation_error_after_extraction_keeps_card_recipe():
     assert outcomes[0].recipe.title == "Bunny Burger"
 
 
+def test_injected_web_search_no_key_no_hits_card_present_no_hint():
+    card = CardExtraction(title="Bunny Burger")
+    imp = HelloFreshImporter(
+        Config(), client=object(), extract=lambda images: card, web_search=lambda t: []
+    )
+    with (
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=None),
+        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
+    ):
+        outcomes = imp.run([Path("f.jpg")])
+    assert outcomes[0].error is None
+    assert outcomes[0].recipe.title == "Bunny Burger"
+    assert outcomes[0].hint is None
+
+
 def test_title_only_not_found_error_carries_hint_without_key():
     imp = HelloFreshImporter(Config(), client=object())
     with (

@@ -26,7 +26,12 @@ def _try(fn, default=None):
 
 def scrape_url(url: str, client: httpx.Client) -> Recipe:
     resp = client.get(url, headers=GENERIC_HEADERS)
-    resp.raise_for_status()
+    try:
+        resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise SourceNotFound(
+            f"{urlparse(url).netloc} returned {exc.response.status_code} for {exc.request.url}"
+        ) from exc
     try:
         scraped = scrape_html(resp.text, org_url=url, supported_only=False)
     except Exception as exc:

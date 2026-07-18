@@ -32,9 +32,7 @@ def new_client() -> httpx.Client:
 
 
 def _next_data(html: str) -> dict:
-    match = re.search(
-        r'<script id="__NEXT_DATA__" type="application/json"[^>]*>(.*?)</script>', html, re.S
-    )
+    match = re.search(r'<script[^>]*\bid="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not match:
         raise SourceNotFound("Page contains no __NEXT_DATA__ (layout change or bot challenge).")
     try:
@@ -157,7 +155,10 @@ def _walk_candidates(node, found: dict[str, str]) -> None:
 def _filter_relevant(query: str, candidates: list[Candidate]) -> list[Candidate]:
     tokens = [t for t in re.findall(r"\w+", query.lower()) if len(t) > 2]
     if not tokens:
-        return candidates
+        stripped = query.lower().strip()
+        if not stripped:
+            return candidates
+        return [cand for cand in candidates if stripped in cand.title.lower()]
     scored = []
     for cand in candidates:
         title = cand.title.lower()

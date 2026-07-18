@@ -11,7 +11,7 @@ BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
 # Recipe pages only: a non-empty slug, not the search page; group(0) is the
 # canonical URL with query/fragment stripped.
 RECIPE_URL = re.compile(
-    r"^https?://(?:www\.)?hellofresh\.de/recipes/(?!search(?:$|[/?#]))[^/?#]+"
+    r"^(?i:https?://(?:www\.)?hellofresh\.de)/recipes/(?!search(?:$|[/?#]))[^/?#]+"
 )
 TITLE_SUFFIX = re.compile(r"\s*(?:Rezept\s*)?\|\s*HelloFresh\s*$", re.IGNORECASE)
 
@@ -56,4 +56,7 @@ def search_brave(title: str, client: httpx.Client, api_key: str) -> list[Candida
         match = RECIPE_URL.match(url)
         if match:
             found.setdefault(match.group(0), TITLE_SUFFIX.sub("", item_title).strip())
-    return [Candidate(title=title, url=url) for url, title in list(found.items())[:10]]
+    return [
+        Candidate(title=cand_title, url=cand_url)
+        for cand_url, cand_title in list(found.items())[:10]
+    ]

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pydantic import BaseModel
+
 from recipe_manager.extraction.card_schema import CardExtraction
 from recipe_manager.models import Ingredient, Nutrition, Recipe, Step
 
@@ -39,6 +41,17 @@ def _empty(value) -> bool:
     return value in (None, "", [], {})
 
 
+def _copy_container(value):
+    """Copy a container value so the merged recipe doesn't alias the source's."""
+    if isinstance(value, list):
+        return list(value)
+    if isinstance(value, dict):
+        return dict(value)
+    if isinstance(value, BaseModel):
+        return value.model_copy(deep=True)
+    return value
+
+
 def merge_recipes(online: Recipe | None, card: Recipe | None) -> Recipe | None:
     if online is None:
         return card
@@ -47,7 +60,7 @@ def merge_recipes(online: Recipe | None, card: Recipe | None) -> Recipe | None:
     merged = online.model_copy(deep=True)
     for field in Recipe.model_fields:
         if _empty(getattr(merged, field)) and not _empty(getattr(card, field)):
-            setattr(merged, field, getattr(card, field))
+            setattr(merged, field, _copy_container(getattr(card, field)))
     if _empty(online.nutrition.per_100g) and not _empty(card.nutrition.per_100g):
-        merged.nutrition.per_100g = card.nutrition.per_100g
+        merged.nutrition.per_100g = dict(card.nutrition.per_100g)
     return merged

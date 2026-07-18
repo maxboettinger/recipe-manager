@@ -41,6 +41,7 @@ class HelloFreshImporter:
         self.client = client or new_client()
         self.extract = extract or self._default_extract
         self.choose = choose or (lambda candidates: candidates[0])
+        self._default_search = web_search is None
         self.web_search = web_search or self._default_web_search
 
     def _default_extract(self, images: list[Path]) -> CardExtraction:
@@ -105,7 +106,7 @@ class HelloFreshImporter:
                 title = " ".join(p for p in [card.title, card.subtitle] if p).strip() or None
             online = None
             if title and not offline:
-                no_key = not get_key("brave")
+                no_key = self._default_search and not get_key("brave")
                 try:
                     candidates = search(title, self.client)
                     if not candidates:

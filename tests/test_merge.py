@@ -65,6 +65,19 @@ def test_card_to_recipe_skips_nameless_ingredients_and_empty_steps():
     assert [s.text for s in r.steps] == ["Salzen."]
 
 
+def test_merge_copies_card_containers_instead_of_aliasing():
+    online = Recipe(title="Online Title", tags=[], allergens=[])
+    card = card_to_recipe(_card(), servings=2)
+    merged = merge_recipes(online, card)
+    assert merged.tags == ["Vegetarisch", "Family"]
+    card.tags.append("Mutated")
+    card.allergens.append("Mutated")
+    card.ingredients.append(card.ingredients[0])
+    assert merged.tags == ["Vegetarisch", "Family"]
+    assert merged.allergens == ["Senf"]
+    assert len(merged.ingredients) == 2
+
+
 def test_merge_backfills_per_100g_when_online_has_per_portion():
     online = Recipe(title="X", nutrition=Nutrition(per_portion={"Brennwert": "968 kcal"}))
     card = card_to_recipe(_card(), servings=2)

@@ -1,7 +1,10 @@
 import httpx
+import pytest
 
+from recipe_manager.errors import SourceNotFound
 from recipe_manager.importers.url import UrlImporter
 from recipe_manager.registry import IMPORTER_REGISTRY
+from recipe_manager.sources.scraper import scrape_url
 
 PAGE = """
 <html><head>
@@ -51,3 +54,39 @@ def test_run_isolates_failures():
     outcomes = UrlImporter(client=client).run(["https://example.org/bad", "https://example.org/ok"])
     assert outcomes[0].error is not None
     assert outcomes[1].recipe is not None
+
+
+def test_run_closes_self_created_client(monkeypatch):
+    real_client = _client()
+    monkeypatch.setattr(
+        "recipe_manager.importers.url.httpx.Client", lambda **kwargs: real_client
+    )
+    imp = UrlImporter()
+    imp.run(["https://example.org/rezept"])
+    assert imp.client.is_closed
+
+
+def test_run_keeps_injected_client_open():
+    client = _client()
+    UrlImporter(client=client).run(["https://example.org/rezept"])
+    assert not client.is_closed
+    client.close()
+
+
+def test_scrape_url_raises_source_not_found_on_404():
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(404, text="nope")),
+        follow_redirects=True,
+    )
+    with pytest.raises(SourceNotFound):
+        scrape_url("https://example.org/gone", client)
+
+
+def test_scrape_url_zero_minutes_yields_empty_total_time():
+    page = PAGE.replace('"totalTime":"PT25M"', '"totalTime":"PT0M"')
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=page)),
+        follow_redirects=True,
+    )
+    recipe = scrape_url("https://example.org/rezept", client)
+    assert recipe.total_time == ""

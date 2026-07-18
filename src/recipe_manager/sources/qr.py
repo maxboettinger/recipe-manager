@@ -9,8 +9,13 @@ from PIL import Image
 
 def decode_qr(path: Path) -> str | None:
     try:
-        image = Image.open(path)
-        results = zxingcpp.read_barcodes(image)
+        with Image.open(path) as image:
+            # Force decoding here so a truncated/corrupt image raises OSError at this
+            # call site. Without this, zxingcpp probes `image.__array_interface__`
+            # internally via the C-level PyObject_HasAttrString(), which swallows the
+            # same OSError as an "unraisable exception" instead of letting it propagate.
+            image.load()
+            results = zxingcpp.read_barcodes(image)
     except (OSError, TypeError):
         return None
     for result in results:
