@@ -29,4 +29,4 @@ def handle_errors(fn):
     return wrapper
 
 
-from recipe_manager.cli import config_cmd, import_cmd, keys_cmd  # noqa: E402,F401
+from recipe_manager.cli import config_cmd, doctor_cmd, import_cmd, keys_cmd  # noqa: E402,F401
