@@ -146,6 +146,10 @@ def build_archive(items: list[tuple[Recipe, bytes | None]], out_dir: Path) -> Pa
     else:
         stem = f"recipes-{datetime.now():%Y%m%d-%H%M%S}"
     path = out_dir / f"{stem}.paprikarecipes"
+    counter = 2
+    while path.exists():
+        path = out_dir / f"{stem} ({counter}).paprikarecipes"
+        counter += 1
     seen: set[str] = set()
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as zf:
         for idx, (recipe, photo) in enumerate(items):

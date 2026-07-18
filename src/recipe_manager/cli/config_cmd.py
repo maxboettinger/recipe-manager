@@ -5,7 +5,7 @@ import click
 from recipe_manager import config
 from recipe_manager.cli.main import cli, console, handle_errors
 
-_FIELDS = {f.name: f.type for f in dataclasses.fields(config.Config)}
+_FIELDS = {f.name for f in dataclasses.fields(config.Config)}
 
 
 @cli.group("config")
@@ -36,7 +36,7 @@ def config_set(key: str, value: str) -> None:
         coerced = value
     setattr(cfg, key, coerced)
     path = config.save_config(cfg)
-    console.print(f"[green]✓[/] {key} = {value} ({path})")
+    console.print(f"[green]✓[/] {key} = {coerced} ({path})")
 
 
 @config_group.command("path")

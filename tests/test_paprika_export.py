@@ -82,3 +82,21 @@ def test_build_archive_unique_entries_for_same_title(tmp_path: Path):
     with zipfile.ZipFile(path) as zf:
         names = zf.namelist()
     assert len(names) == 2 and len(set(names)) == 2
+
+
+def test_build_archive_never_overwrites_existing_file(tmp_path: Path):
+    first = build_archive([(_recipe(), None)], tmp_path)
+    second = build_archive([(_recipe(), None)], tmp_path)
+    assert first != second
+    assert first.exists() and second.exists()
+    assert second.name.endswith(" (2).paprikarecipes")
+    third = build_archive([(_recipe(), None)], tmp_path)
+    assert third.name.endswith(" (3).paprikarecipes")
+
+
+def test_nutrition_per_portion_key_value_rendered_correctly():
+    recipe = _recipe().model_copy(
+        update={"nutrition": Nutrition(per_portion={"Energie": "650 kcal"}, per_100g={})}
+    )
+    d = to_paprika_dict(recipe)
+    assert "Energie: 650 kcal" in d["nutritional_info"]

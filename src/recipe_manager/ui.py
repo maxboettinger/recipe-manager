@@ -4,7 +4,7 @@ import click
 from rich.panel import Panel
 from rich.table import Table
 
-from recipe_manager.cli.main import console
+from recipe_manager.console import console
 from recipe_manager.models import Recipe
 from recipe_manager.sources.hellofresh_web import Candidate
 

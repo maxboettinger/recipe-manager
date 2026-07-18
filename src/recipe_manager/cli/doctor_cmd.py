@@ -27,10 +27,29 @@ def _check_zxing() -> bool:
         return False
 
 
+def _symbol(passed: bool, required: bool) -> str:
+    if passed:
+        return "[green]✓[/]"
+    return "[red]✗[/]" if required else "[yellow]○[/]"
+
+
+def _check_config_dir() -> tuple[bool, str]:
+    directory = config.config_dir()
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        probe = directory / ".doctor-probe"
+        probe.write_text("")
+        probe.unlink()
+        return True, str(directory)
+    except OSError as exc:
+        return False, f"{directory}: {exc}"
+
+
 @cli.command("doctor")
 @handle_errors
 def doctor() -> None:
     """Check that recipe-manager is ready to use."""
+    config_dir_ok, config_dir_detail = _check_config_dir()
     checks = [
         ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0], True),
         ("QR decoder (zxing-cpp)", _check_zxing(), "", True),
@@ -38,7 +57,7 @@ def doctor() -> None:
          "recipes keys set openrouter", True),
         ("Brave Search key (optional)", bool(config.get_key("brave")),
          "recipes keys set brave — aktiviert die Online-Titelsuche", False),
-        ("Config dir", True, str(config.config_dir()), True),
+        ("Config dir", config_dir_ok, config_dir_detail, True),
         ("hellofresh.de reachable", _check_network(), "", True),
     ]
     table = Table(title="recipes doctor")
@@ -48,8 +67,7 @@ def doctor() -> None:
     ok = True
     for name, passed, detail, required in checks:
         ok = ok and (passed or not required)
-        symbol = "[green]✓[/]" if passed else ("[red]✗[/]" if required else "[yellow]○[/]")
-        table.add_row(name, symbol, detail)
+        table.add_row(name, _symbol(passed, required), detail)
     console.print(table)
     if not ok:
         raise SystemExit(1)

@@ -80,8 +80,6 @@ def import_hellofresh(images, title, url, servings, yes, offline, output, no_ope
         servings=servings or cfg.default_servings,
         offline=offline,
     )
-    if not outcomes:
-        raise click.UsageError("Nothing to import.")
     _finish(outcomes, cfg, output, yes, no_open)
 
 

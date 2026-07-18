@@ -110,6 +110,51 @@ def test_encode_image_wraps_unreadable_image(tmp_path):
         extract_card([bad], "k", "m", client=client)
 
 
+def test_missing_choices_key_raises_extraction_error(tmp_path):
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"no_choices": True}))
+    )
+    with pytest.raises(ExtractionError):
+        extract_card([_image(tmp_path, "f.jpg")], "k", "m", client=client)
+
+
+def test_extract_card_closes_client_it_owns(tmp_path, monkeypatch):
+    owned_client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_completion(GOOD)))
+    )
+    closed = {"called": False}
+    orig_close = owned_client.close
+
+    def tracking_close():
+        closed["called"] = True
+        return orig_close()
+
+    owned_client.close = tracking_close
+    monkeypatch.setattr(httpx, "Client", lambda *a, **k: owned_client)
+
+    extract_card([_image(tmp_path, "f.jpg")], "k", "m")
+
+    assert closed["called"] is True
+
+
+def test_extract_card_does_not_close_client_it_was_given(tmp_path):
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_completion(GOOD)))
+    )
+    closed = {"called": False}
+    orig_close = client.close
+
+    def tracking_close():
+        closed["called"] = True
+        return orig_close()
+
+    client.close = tracking_close
+
+    extract_card([_image(tmp_path, "f.jpg")], "k", "m", client=client)
+
+    assert closed["called"] is False
+
+
 def test_extract_card_tolerates_null_ingredient_name(tmp_path):
     partial = json.dumps(
         {

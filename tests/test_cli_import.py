@@ -110,6 +110,24 @@ def test_import_url_command(tmp_path, monkeypatch):
     assert list((tmp_path / "o").glob("*.paprikarecipes"))
 
 
+def test_hint_is_rendered_alongside_error(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    outcome = ImportOutcome(
+        "Bunny Burger",
+        error="nicht gefunden",
+        hint="Tipp: 'recipes keys set brave' aktiviert die Online-Titelsuche.",
+    )
+    with patch.object(HelloFreshImporter, "run", return_value=[outcome]):
+        result = CliRunner().invoke(
+            cli,
+            ["import", "hellofresh", "--title", "Bunny Burger", "--yes", "--no-open",
+             "--output", str(tmp_path)],
+        )
+    assert result.exit_code == 1
+    assert "nicht gefunden" in result.output
+    assert "keys set brave" in result.output
+
+
 def test_hint_is_rendered(monkeypatch, tmp_path):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
     outcome = ImportOutcome(

@@ -1,8 +1,24 @@
+import subprocess
+import sys
 from unittest.mock import patch
 
 from recipe_manager.models import Ingredient, Recipe, Step
 from recipe_manager.sources.hellofresh_web import Candidate
 from recipe_manager.ui import confirm, pick_candidate, preview
+
+
+def test_ui_does_not_import_cli_main():
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import recipe_manager.ui, sys; "
+            "assert 'recipe_manager.cli.main' not in sys.modules",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
 
 
 def _recipe() -> Recipe:
@@ -37,6 +53,24 @@ def test_confirm_edit_title_then_accept():
     with patch("click.prompt", side_effect=lambda *a, **k: next(answers)):
         result = confirm(_recipe())
     assert result is not None and result.title == "Neuer Titel"
+
+
+def test_confirm_invalid_input_then_accept():
+    answers = iter(["q", "y"])
+    with patch("click.prompt", side_effect=lambda *a, **k: next(answers)):
+        result = confirm(_recipe())
+    assert result is not None and result.title == "Bunny Burger"
+
+
+def test_confirm_two_consecutive_edits():
+    answers = iter(
+        ["e", "title", "Erster Titel", "e", "servings", "4", "y"]
+    )
+    with patch("click.prompt", side_effect=lambda *a, **k: next(answers)):
+        result = confirm(_recipe())
+    assert result is not None
+    assert result.title == "Erster Titel"
+    assert result.servings == "4"
 
 
 def test_pick_candidate():

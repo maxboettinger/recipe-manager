@@ -1,11 +1,9 @@
 import functools
 
 import click
-from rich.console import Console
 
+from recipe_manager.console import console
 from recipe_manager.errors import RecipeManagerError
-
-console = Console()
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})

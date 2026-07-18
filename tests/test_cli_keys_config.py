@@ -34,6 +34,15 @@ def test_config_set_get_path(monkeypatch, tmp_path):
     assert str(tmp_path / "config.toml") in path_result
 
 
+def test_config_set_echoes_coerced_int_value(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    result = CliRunner().invoke(cli, ["config", "set", "default_servings", "03"])
+    assert result.exit_code == 0
+    flat = result.output.replace("\n", "")
+    assert "= 3 (" in flat  # coerced int, not the raw "03" string
+    assert "03" not in flat
+
+
 def test_config_set_unknown_key_fails(monkeypatch, tmp_path):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
     result = CliRunner().invoke(cli, ["config", "set", "nope", "1"])

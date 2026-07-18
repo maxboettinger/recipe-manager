@@ -4,6 +4,7 @@ import dataclasses
 import json
 import os
 import tomllib
+import typing
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -15,7 +16,6 @@ DEFAULT_MODEL = "google/gemini-3-flash-preview"
 
 KEY_ENV = {
     "openrouter": "OPENROUTER_API_KEY",
-    "mistral": "MISTRAL_API_KEY",
     "brave": "BRAVE_SEARCH_API_KEY",
 }
 
@@ -42,8 +42,19 @@ def load_config() -> Config:
         data = tomllib.loads(path.read_text())
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"Invalid config file {path}: {exc}") from exc
-    known = {f.name for f in dataclasses.fields(Config)}
-    return Config(**{k: v for k, v in data.items() if k in known})
+    hints = typing.get_type_hints(Config)
+    known: dict[str, object] = {}
+    for key, value in data.items():
+        expected = hints.get(key)
+        if expected is None:
+            continue
+        if not isinstance(value, expected):
+            raise ConfigError(
+                f"Invalid type for {key} in {path}: "
+                f"expected {expected.__name__}, got {type(value).__name__}"
+            )
+        known[key] = value
+    return Config(**known)
 
 
 def save_config(cfg: Config) -> Path:
@@ -76,6 +87,7 @@ def set_key(name: str, value: str) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = _keys_path()
     if path.exists():
+        path.chmod(0o600)  # self-heal pre-existing loose permissions before writing
         try:
             keys = json.loads(path.read_text())
         except json.JSONDecodeError as exc:
@@ -86,5 +98,4 @@ def set_key(name: str, value: str) -> Path:
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as fh:
         json.dump(keys, fh, indent=2)
-    path.chmod(0o600)  # self-heal pre-existing loose permissions
     return path
