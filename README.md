@@ -1,5 +1,10 @@
 # recipe-manager
 
+[![CI](https://github.com/maxboettinger/recipe-manager/actions/workflows/ci.yml/badge.svg)](https://github.com/maxboettinger/recipe-manager/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/recipe-manager.svg)](https://pypi.org/project/recipe-manager/)
+[![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A CLI (`recipes`) that imports recipes into [Paprika 3](https://www.paprikaapp.com/)
 with maximum metadata richness. v1 ships two importers:
 
@@ -10,14 +15,26 @@ with maximum metadata richness. v1 ships two importers:
 Recipes are written as a `.paprikarecipes` archive (Paprika's native import format —
 zero auth, photos embedded, categories auto-created) and opened in Paprika automatically.
 
-## Install
+## Installation
 
 ```bash
-uv tool install .
+uv tool install recipe-manager
 ```
 
-This installs the `recipes` command on your PATH. (For local development, see
-[Development](#development) below instead.)
+or
+
+```bash
+pipx install recipe-manager
+```
+
+Either installs the `recipes` command on your PATH.
+
+From source (for local development, see [Development](#development) below for the
+full setup):
+
+```bash
+uv sync
+```
 
 ## Quickstart
 
@@ -128,6 +145,13 @@ The full gate (also enforced via `pre-commit`, see `.pre-commit-config.yaml`) is
 `uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src`.
 Run `uv run pre-commit install` once to enable the git hook, or
 `uv run pre-commit run --all-files` to run it manually.
+
+**Example card photos.** The sample Hello Fresh card photos used for manual testing
+(`examples/*.jpg|jpeg|png`) are not distributed in this repository — they're
+copyrighted HelloFresh material. The default `pytest` run is fully offline and does
+not need them. The `-m live` QR/vision example tests (`tests/test_live_vision.py`)
+that exercise the real extraction pipeline against those photos automatically skip
+when the files aren't present locally (or when no `openrouter` key is configured).
 
 Architecture: `src/recipe_manager/{importers,sources,extraction,export}` — importers
 orchestrate, sources fetch/parse, extraction handles vision calls, export builds the

@@ -12,3 +12,16 @@ wheels/
 
 # recipes test artifacts
 *.paprikarecipes
+
+# tool/test caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# SDD scratch (design specs, plans, review diffs)
+.superpowers/
+
+# HelloFresh sample card photos (not distributed; copyrighted)
+examples/*.jpg
+examples/*.jpeg
+examples/*.png
