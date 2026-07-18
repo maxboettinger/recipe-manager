@@ -229,3 +229,17 @@ def test_title_only_not_found_error_carries_hint_without_key():
         outcomes = imp.run([], title="Unbekanntes Rezept")
     assert "Rezept nicht gefunden" in outcomes[0].error
     assert "keys set brave" in outcomes[0].hint
+
+
+def test_title_only_lookup_raises_carries_hint_without_key():
+    imp = HelloFreshImporter(Config(), client=object())
+    with (
+        patch(
+            "recipe_manager.importers.hellofresh.search",
+            side_effect=SourceNotFound("bot challenge"),
+        ),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
+    ):
+        outcomes = imp.run([], title="Bunny Burger")
+    assert "bot challenge" in outcomes[0].error
+    assert "keys set brave" in outcomes[0].hint

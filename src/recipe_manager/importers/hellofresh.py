@@ -105,6 +105,7 @@ class HelloFreshImporter:
                 title = " ".join(p for p in [card.title, card.subtitle] if p).strip() or None
             online = None
             if title and not offline:
+                no_key = not get_key("brave")
                 try:
                     candidates = search(title, self.client)
                     if not candidates:
@@ -117,9 +118,11 @@ class HelloFreshImporter:
                             online = fetch_recipe(picked.url, self.client, servings)
                 except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError):
                     # A failed online lookup must not discard a paid extraction.
+                    if no_key:
+                        hint = HINT_BRAVE
                     if card is None:
                         raise
-                if online is None and not get_key("brave"):
+                if online is None and no_key:
                     hint = HINT_BRAVE
             card_recipe = card_to_recipe(card, servings) if card else None
             recipe = merge_recipes(online, card_recipe)

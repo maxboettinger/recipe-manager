@@ -82,8 +82,8 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`.
   longer server-renders results, so the importer first tries it, then falls back to the
   Brave Search API restricted to `hellofresh.de/recipes`. The fallback needs a (free)
   Brave Search API key: `recipes keys set brave` (or `BRAVE_SEARCH_API_KEY`). Without a
-  key, title search degrades to card-only data and prints a hint; `--url` remains the
-  key-free manual path.
+  key, title search degrades to card-only data (or, with no card images at all, to an
+  error) and prints a hint either way; `--url` remains the key-free manual path.
 - **Vision extraction needs a key.** The photo-based fallback (step 2 above) calls
   out to OpenRouter and requires `recipes keys set openrouter` first; without a key
   it fails fast with a clear error (cost: $0, no partial charges).
@@ -101,7 +101,8 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`.
   the location. Resolution order: environment variable (`OPENROUTER_API_KEY`,
   `MISTRAL_API_KEY`, `BRAVE_SEARCH_API_KEY`) beats the stored key.
 - Optional: `recipes keys set brave` enables the `--title` web-search fallback (see
-  above); without it, title search still works but degrades to card-only data.
+  above); without it, title search still works but degrades to card-only data (or, with
+  no card images at all, to an error).
 - Run `recipes doctor` any time to check that everything (Python version, QR
   decoder, key, config dir, network) is in order.
 
