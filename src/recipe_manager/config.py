@@ -13,7 +13,11 @@ from recipe_manager.errors import ConfigError
 
 DEFAULT_MODEL = "google/gemini-3-flash-preview"
 
-KEY_ENV = {"openrouter": "OPENROUTER_API_KEY", "mistral": "MISTRAL_API_KEY"}
+KEY_ENV = {
+    "openrouter": "OPENROUTER_API_KEY",
+    "mistral": "MISTRAL_API_KEY",
+    "brave": "BRAVE_SEARCH_API_KEY",
+}
 
 
 @dataclass
