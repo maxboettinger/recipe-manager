@@ -2,20 +2,25 @@
 
 Decisions from the v1 wrap-up review (2026-07-18):
 
+## Done in v1.1 (2026-07-18)
+
+- **Web-search fallback for `--title`**: implemented in `src/recipe_manager/sources/web_search.py`
+  (`search_brave`, Brave Search API, `site:hellofresh.de/recipes "<title>"`) and wired into
+  `src/recipe_manager/importers/hellofresh.py` as the fallback when `search()` returns `[]`.
+  Needs a `brave` key (`recipes keys set brave` / `BRAVE_SEARCH_API_KEY`); optional and
+  advisory-only in `recipes doctor`.
+- HelloFresh importer: fall back to the card-only recipe when title-search *fetch* fails
+  after a paid vision extraction, instead of discarding it. Any online-lookup failure
+  (`search`, `web_search`, `choose`, `fetch_recipe`) now degrades to card-only data when a
+  card extraction exists, and only re-raises when there's no card to fall back on.
+
 ## v1.x — agreed follow-ups
 
-- **Web-search fallback for `--title`** (decided by Max): hellofresh.de's search page no
-  longer server-renders results, so `search()` returns nothing live. Add a fallback that
-  finds the recipe URL via a web search engine (`site:hellofresh.de/recipes "<title>"`),
-  then feeds it to the existing `fetch_recipe`. Needs a search-API choice (e.g. Brave
-  Search API — Max has the `bx` CLI/key locally) behind a small `sources/` service.
 - **Global `--json` flag** (decided by Max): spec'd but dropped during planning; add
   machine-readable output for `import` results and `doctor`.
 
 ## Nice-to-haves from the final review triage
 
-- HelloFresh importer: fall back to the card-only recipe when title-search *fetch* fails
-  after a paid vision extraction (currently the extraction is discarded).
 - `--servings` should be `click.IntRange(2, 4)` (currently `0` falls back to config).
 - One keyed live vision smoke test against `examples/`, `skipif` no OpenRouter key —
   the vision path is the only leg never exercised live.

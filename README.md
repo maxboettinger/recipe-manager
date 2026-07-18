@@ -45,7 +45,7 @@ everything without prompting (useful for batches).
 |---|---|
 | `recipes import hellofresh IMAGE...` | Import from photographed card(s); see options below. |
 | `recipes import url URL...` | Import one or more recipes from any supported website. |
-| `recipes keys set\|list\|path` | Store/inspect/locate API keys (`openrouter`, `mistral`). |
+| `recipes keys set\|list\|path` | Store/inspect/locate API keys (`openrouter`, `mistral`, `brave`). |
 | `recipes config get\|set\|path` | Read/write config (`vision_model`, `output_dir`, `default_servings`). |
 | `recipes doctor` | Check Python version, QR decoder, key, config dir, and network reachability. |
 
@@ -65,8 +65,9 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`.
 2. **Fallback: vision extraction + online search.** If no QR is present or it doesn't
    decode, both card images are sent to a vision LLM (Gemini via OpenRouter, one call,
    strict JSON schema) to read the title/ingredients/steps off the photos. The
-   extracted title is then searched on hellofresh.de to find and fetch the matching
-   online recipe page, which has cleaner structured data than OCR alone.
+   extracted title is then searched on hellofresh.de (falling back to Brave Search,
+   see below) to find and fetch the matching online recipe page, which has cleaner
+   structured data than OCR alone.
 3. **Merge.** Online data wins field-by-field; the card extraction fills in anything
    the online page is missing. If nothing is found online (or `--offline` is passed),
    the card-only extraction is used as-is.
@@ -77,10 +78,12 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`.
   glare-affected, or partially cropped photo may not decode at all — there's no
   retry/enhancement step in v1. If that happens, the fallback path (above) kicks in
   automatically as long as the card images are still passed in.
-- **`--title` search is currently limited.** hellofresh.de's live search page no
-  longer server-renders its results (client-side rendering only), so title-based
-  search may return no candidates even for a real recipe. Prefer `--url` with the
-  exact recipe URL as the reliable manual fallback whenever you have it.
+- **`--title` search uses a web-search fallback.** hellofresh.de's live search page no
+  longer server-renders results, so the importer first tries it, then falls back to the
+  Brave Search API restricted to `hellofresh.de/recipes`. The fallback needs a (free)
+  Brave Search API key: `recipes keys set brave` (or `BRAVE_SEARCH_API_KEY`). Without a
+  key, title search degrades to card-only data and prints a hint; `--url` remains the
+  key-free manual path.
 - **Vision extraction needs a key.** The photo-based fallback (step 2 above) calls
   out to OpenRouter and requires `recipes keys set openrouter` first; without a key
   it fails fast with a clear error (cost: $0, no partial charges).
@@ -96,7 +99,9 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`.
 - Keys: `~/.config/recipe-manager/keys.json`, written with `0600` permissions and
   never echoed to the terminal or shell history. Run `recipes keys path` to print
   the location. Resolution order: environment variable (`OPENROUTER_API_KEY`,
-  `MISTRAL_API_KEY`) beats the stored key.
+  `MISTRAL_API_KEY`, `BRAVE_SEARCH_API_KEY`) beats the stored key.
+- Optional: `recipes keys set brave` enables the `--title` web-search fallback (see
+  above); without it, title search still works but degrades to card-only data.
 - Run `recipes doctor` any time to check that everything (Python version, QR
   decoder, key, config dir, network) is in order.
 

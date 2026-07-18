@@ -21,11 +21,14 @@ Called exclusively by @/src/recipe_manager/importers (and `hellofresh_web.BASE`/
 
 **`scraper.py`** — wraps `recipe_scrapers.scrape_html` (`supported_only=False`, so unsupported sites still get a schema.org attempt) for the generic URL importer. The `_try` helper swallows the many per-field exceptions recipe-scrapers can raise, so a missing field degrades to a default instead of failing the scrape; only a missing title is fatal (`SourceNotFound`).
 
+**`web_search.py`** — third-party fallback for when `hellofresh_web.search()` comes back empty. `search_brave(title, client, api_key)` queries the Brave Search API (`https://api.search.brave.com/res/v1/web/search`) with `site:hellofresh.de/recipes "<title>"`, `count=10`, and the key in the `X-Subscription-Token` header. Results are filtered through the `RECIPE_URL` regex to keep only real recipe pages (excludes `/recipes/search` itself); the regex's matched group is also the canonical URL (query/fragment stripped) used as the dedup key. Marketing suffixes like `" Rezept | HelloFresh"` are stripped from titles via `TITLE_SUFFIX`, results are capped at 10, and the function returns the same `Candidate` dataclass `search()` returns, so `pick`/`fetch_recipe` downstream in @/src/recipe_manager/importers don't need to know which search path produced a candidate. This queries Brave's API, not any HelloFresh endpoint — the public-pages-only rule below still holds.
+
 ### Things to Know
 
-- **Live search limitation**: hellofresh.de's search page no longer server-renders results (client-side rendering only), so `search()` works against the saved fixture in @/tests/fixtures but typically returns `[]` live even for real recipes. `--url` is the reliable manual path; this is documented in @/README.md.
+- **Live search limitation**: hellofresh.de's search page no longer server-renders results (client-side rendering only), so `search()` works against the saved fixture in @/tests/fixtures but returns `[]` live even for real recipes. @/src/recipe_manager/importers/hellofresh.py now falls back to `web_search.search_brave()` when this happens (requires a `brave` key, see @/src/recipe_manager/config.py); `--url` remains the only path that needs no online search at all.
 - `_next_data` raising `SourceNotFound` with "layout change or bot challenge" is the canary for both HTML-shape drift and anti-bot interstitials.
 - Non-German locales are out of scope for v1, but everything locale-specific (BASE, headers, difficulty labels, duration formatting) is isolated in `hellofresh_web.py` per the design spec.
-- `_walk_candidates` deduplicates by URL via `setdefault`, keeping the first title seen for a URL.
+- `_walk_candidates` deduplicates by URL via `setdefault`, keeping the first title seen for a URL; `web_search.search_brave` does the same with its `found` dict, keyed by the canonical (query-stripped) URL.
+- HTTP errors and invalid JSON from the Brave endpoint both raise `SourceNotFound`, matching how the rest of `sources/` reports failures to the importer layer.
 
 Created and maintained by Nori.
