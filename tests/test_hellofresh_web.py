@@ -1,0 +1,67 @@
+from pathlib import Path
+
+import httpx
+import pytest
+
+from recipe_manager.errors import SourceNotFound
+from recipe_manager.sources.hellofresh_web import fetch_recipe, search
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _client(html: str) -> httpx.Client:
+    return httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=html)),
+        follow_redirects=True,
+    )
+
+
+def test_fetch_recipe_parses_full_recipe():
+    client = _client((FIXTURES / "hf_recipe_page.html").read_text())
+    r = fetch_recipe("https://www.hellofresh.de/recipes/x-1", client, servings=2)
+    assert r.title.startswith("Hoppel hoppel: Bunny Burger")
+    assert "Karotten-Bun" in r.title
+    assert r.servings == "2"
+    assert r.prep_time == "30 Min." and r.total_time == "40 Min."
+    assert r.difficulty == "Einfach"
+    names = [i.name for i in r.ingredients]
+    assert "Ofenkartoffel" in names and "Olivenöl" in names
+    kartoffel = next(i for i in r.ingredients if i.name == "Ofenkartoffel")
+    assert kartoffel.amount == "350 g" and kartoffel.pantry is False
+    oel = next(i for i in r.ingredients if i.name == "Olivenöl")
+    assert oel.pantry is True
+    # steps sorted by index, html stripped, markdown kept
+    assert r.steps[0].text.startswith("Heize den **Backofen**")
+    assert "<p>" not in r.steps[1].text
+    assert r.nutrition.per_portion["Brennwert"] == "968 kcal"
+    assert r.tags == ["Vegetarisch", "Family"]
+    assert r.categories == ["HelloFresh", "Vegetarisch", "Family"]
+    assert r.allergens == ["Senf", "Soja"]
+    assert r.image_url == (
+        "https://img.hellofresh.com/c_fit,f_auto,fl_lossy,h_1100,q_auto,w_2600"
+        "/hellofresh_s3/image/hero.jpg"
+    )
+    assert r.source == "HelloFresh"
+
+
+def test_fetch_recipe_scales_to_4_servings():
+    client = _client((FIXTURES / "hf_recipe_page.html").read_text())
+    r = fetch_recipe("https://www.hellofresh.de/recipes/x-1", client, servings=4)
+    kartoffel = next(i for i in r.ingredients if i.name == "Ofenkartoffel")
+    assert kartoffel.amount == "700 g"
+    assert r.servings == "4"
+
+
+def test_fetch_recipe_raises_without_next_data():
+    with pytest.raises(SourceNotFound):
+        fetch_recipe("https://www.hellofresh.de/recipes/x-1", _client("<html></html>"))
+
+
+def test_search_returns_recipe_candidates_only():
+    client = _client((FIXTURES / "hf_search_page.html").read_text())
+    results = search("bunny burger", client)
+    assert [c.url for c in results] == [
+        "https://www.hellofresh.de/recipes/beyond-carrot-burger-673b0209c06e75e7a7e48d7f",
+        "https://www.hellofresh.de/recipes/bunny-burger-999",
+    ]
+    assert results[0].title.startswith("Hoppel hoppel")
