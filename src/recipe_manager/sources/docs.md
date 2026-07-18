@@ -1,0 +1,31 @@
+# Noridoc: sources
+
+Path: @/src/recipe_manager/sources
+
+### Overview
+
+Pure fetch/parse services: no CLI, no orchestration, no export. Every network-touching function takes an injectable `httpx.Client`, which is what lets the whole test suite run against `httpx.MockTransport` fixtures.
+
+### How it fits into the larger codebase
+
+Called exclusively by @/src/recipe_manager/importers (and `hellofresh_web.BASE`/`HEADERS` are reused by the doctor command's reachability check). All parsers emit the canonical `Recipe` from @/src/recipe_manager/models.py. Errors surface as `SourceNotFound` from @/src/recipe_manager/errors.py so the importer layer can convert them into per-item outcomes.
+
+### Core Implementation
+
+**`hellofresh_web.py`** — the HelloFresh integration, deliberately restricted to PUBLIC pages (browser User-Agent + `Accept-Language: de-DE`; per the design spec, scraped guest bearer tokens against `gw.hellofresh.com` are intentionally NOT used):
+
+- `fetch_recipe(url, client, servings)` GETs the recipe page, extracts the `__NEXT_DATA__` JSON blob via regex, and parses `props.pageProps.ssrPayload.recipe` in `_parse_recipe`: joins `name` + `headline` into the title, picks the yield block matching the requested serving count (falling back to the first), resolves ingredient IDs against the top-level ingredient list (`shipped: false` → `pantry=True`), strips HTML from step markdown while keeping the markdown itself, maps numeric `difficulty` through the `DIFFICULTY` table, converts ISO-8601 durations (`PT40M`) to German strings, and builds the hero image URL from `imageLink` or the `CDN` template + `imagePath`.
+- `search(query, client)` GETs the public `/recipes/search` page, then `_walk_candidates` recursively scans the entire `__NEXT_DATA__` tree for any dict with a `name` and a `/recipes/` URL (robust against page-structure changes), and `_filter_relevant` keeps only candidates whose titles contain query tokens (length > 2), sorted by hit count, capped at 10.
+
+**`qr.py`** — `decode_qr` opens the image with Pillow and decodes barcodes locally with `zxing-cpp`, returning the first `http(s)` payload (or `None` on unreadable/truncated images — it never raises). `resolve_recipe_url` follows the QR short-link's redirects and returns the final URL only if it contains `/recipes/`.
+
+**`scraper.py`** — wraps `recipe_scrapers.scrape_html` (`supported_only=False`, so unsupported sites still get a schema.org attempt) for the generic URL importer. The `_try` helper swallows the many per-field exceptions recipe-scrapers can raise, so a missing field degrades to a default instead of failing the scrape; only a missing title is fatal (`SourceNotFound`).
+
+### Things to Know
+
+- **Live search limitation**: hellofresh.de's search page no longer server-renders results (client-side rendering only), so `search()` works against the saved fixture in @/tests/fixtures but typically returns `[]` live even for real recipes. `--url` is the reliable manual path; this is documented in @/README.md.
+- `_next_data` raising `SourceNotFound` with "layout change or bot challenge" is the canary for both HTML-shape drift and anti-bot interstitials.
+- Non-German locales are out of scope for v1, but everything locale-specific (BASE, headers, difficulty labels, duration formatting) is isolated in `hellofresh_web.py` per the design spec.
+- `_walk_candidates` deduplicates by URL via `setdefault`, keeping the first title seen for a URL.
+
+Created and maintained by Nori.
