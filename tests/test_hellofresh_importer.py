@@ -2,6 +2,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from pydantic import ValidationError
 
 from recipe_manager.config import Config
 from recipe_manager.errors import SourceNotFound
@@ -194,6 +195,23 @@ def test_fetch_failure_after_extraction_keeps_card_recipe():
         patch(
             "recipe_manager.importers.hellofresh.fetch_recipe",
             side_effect=SourceNotFound("bot challenge"),
+        ),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value="key"),
+    ):
+        outcomes = imp.run([Path("f.jpg")])
+    assert outcomes[0].error is None
+    assert outcomes[0].recipe.title == "Bunny Burger"
+
+
+def test_fetch_validation_error_after_extraction_keeps_card_recipe():
+    card = CardExtraction(title="Bunny Burger")
+    imp = HelloFreshImporter(Config(), client=object(), extract=lambda images: card)
+    with (
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=None),
+        patch("recipe_manager.importers.hellofresh.search", return_value=FALLBACK),
+        patch(
+            "recipe_manager.importers.hellofresh.fetch_recipe",
+            side_effect=ValidationError.from_exception_data("Recipe", []),
         ),
         patch("recipe_manager.importers.hellofresh.get_key", return_value="key"),
     ):

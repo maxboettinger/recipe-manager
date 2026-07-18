@@ -115,7 +115,7 @@ class HelloFreshImporter:
                         )
                         if picked:
                             online = fetch_recipe(picked.url, self.client, servings)
-                except (RecipeManagerError, httpx.HTTPError):
+                except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError):
                     # A failed online lookup must not discard a paid extraction.
                     if card is None:
                         raise
