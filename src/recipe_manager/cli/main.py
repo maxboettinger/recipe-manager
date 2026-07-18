@@ -5,7 +5,7 @@ from rich.console import Console
 
 from recipe_manager.errors import RecipeManagerError
 
-console = Console()
+console = Console(width=200)
 
 
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
@@ -29,4 +29,4 @@ def handle_errors(fn):
     return wrapper
 
 
-# Command modules register themselves against `cli` on import (appended in later tasks).
+from recipe_manager.cli import config_cmd, keys_cmd  # noqa: E402,F401  (registers commands)

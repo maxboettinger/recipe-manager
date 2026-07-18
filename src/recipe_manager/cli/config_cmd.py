@@ -1,0 +1,35 @@
+import dataclasses
+
+import click
+
+from recipe_manager import config
+from recipe_manager.cli.main import cli, console
+
+_FIELDS = {f.name: f.type for f in dataclasses.fields(config.Config)}
+
+
+@cli.group("config")
+def config_group() -> None:
+    """Read and write configuration."""
+
+
+@config_group.command("get")
+@click.argument("key", type=click.Choice(sorted(_FIELDS)))
+def config_get(key: str) -> None:
+    console.print(str(getattr(config.load_config(), key)))
+
+
+@config_group.command("set")
+@click.argument("key", type=click.Choice(sorted(_FIELDS)))
+@click.argument("value")
+def config_set(key: str, value: str) -> None:
+    cfg = config.load_config()
+    current = getattr(cfg, key)
+    setattr(cfg, key, int(value) if isinstance(current, int) else value)
+    path = config.save_config(cfg)
+    console.print(f"[green]✓[/] {key} = {value} ({path})")
+
+
+@config_group.command("path")
+def config_path() -> None:
+    console.print(str(config.config_dir() / "config.toml"))
