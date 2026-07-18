@@ -27,5 +27,6 @@ Click command wiring for the `recipes` CLI. By design (see @/docs/superpowers/sp
 - `_finish()` is the only place recipes cross from the import side to the export side, preserving the layering invariant that importers never touch Paprika code.
 - `doctor` performs real network I/O; it is the only command besides imports that does.
 - `doctor`'s `required` flag is what separates hard failures (exit 1) from advisory checks (Brave key); adding a future optional check means appending a 4-tuple with `required=False`, not a new code path.
+- `_finish()` asserts `outcome.recipe is not None` right before an accepted outcome is exported, making explicit the `ImportOutcome` invariant (see @/src/recipe_manager/docs.md) that exactly one of `recipe`/`error` is ever set. If a future importer change ever produced an outcome with neither set, this now fails fast with `AssertionError` in `_finish()` instead of misbehaving silently downstream.
 
 Created and maintained by Nori.

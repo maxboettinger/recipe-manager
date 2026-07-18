@@ -121,8 +121,16 @@ def test_hint_is_rendered_alongside_error(monkeypatch, tmp_path):
     with patch.object(HelloFreshImporter, "run", return_value=[outcome]):
         result = CliRunner().invoke(
             cli,
-            ["import", "hellofresh", "--title", "Bunny Burger", "--yes", "--no-open",
-             "--output", str(tmp_path)],
+            [
+                "import",
+                "hellofresh",
+                "--title",
+                "Bunny Burger",
+                "--yes",
+                "--no-open",
+                "--output",
+                str(tmp_path),
+            ],
         )
     assert result.exit_code == 1
     assert "nicht gefunden" in result.output
@@ -356,7 +364,15 @@ def test_hint_is_rendered(monkeypatch, tmp_path):
     with patch.object(HelloFreshImporter, "run", return_value=[outcome]):
         result = CliRunner().invoke(
             cli,
-            ["import", "hellofresh", "--title", "Bunny Burger", "--yes", "--no-open",
-             "--output", str(tmp_path)],
+            [
+                "import",
+                "hellofresh",
+                "--title",
+                "Bunny Burger",
+                "--yes",
+                "--no-open",
+                "--output",
+                str(tmp_path),
+            ],
         )
     assert "keys set brave" in result.output

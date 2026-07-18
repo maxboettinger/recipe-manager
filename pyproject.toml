@@ -31,6 +31,8 @@ dev = [
     "pytest-httpx>=0.30",
     "qrcode[pil]>=7.4",
     "ruff>=0.5",
+    "mypy>=1.11",
+    "pre-commit>=3.7",
 ]
 
 [tool.ruff]
@@ -38,9 +40,29 @@ line-length = 100
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "RUF"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-m 'not live'"
 markers = ["live: hits real paid/networked APIs; run explicitly with -m live"]
+
+[tool.mypy]
+python_version = "3.13"
+strict_equality = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+no_implicit_optional = true
+
+[[tool.mypy.overrides]]
+module = ["recipe_scrapers.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# zxingcpp ships a .pyi with invalid syntax (`None = 0` as an IntEnum member,
+# zxing-cpp 3.1.0) that mypy cannot parse; skip following it rather than
+# erroring on a third-party bug.
+module = ["zxingcpp.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

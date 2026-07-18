@@ -44,10 +44,12 @@ def test_parses_filters_dedupes_and_strips_title_suffix():
             "url": "https://www.hellofresh.de/recipes/search?q=bunny",
         },
         {  # non-recipe hellofresh page -> filtered
-            "title": "Blog", "url": "https://www.hellofresh.de/blog/bunny-burger",
+            "title": "Blog",
+            "url": "https://www.hellofresh.de/blog/bunny-burger",
         },
         {  # foreign domain -> filtered
-            "title": "Reddit", "url": "https://www.reddit.com/r/hellofresh/abc",
+            "title": "Reddit",
+            "url": "https://www.reddit.com/r/hellofresh/abc",
         },
         {  # no www, plain "| HelloFresh" suffix -> kept, suffix stripped
             "title": "Zweiter Treffer | HelloFresh",
@@ -96,22 +98,28 @@ def test_empty_and_missing_results_return_empty_list():
 
 
 def test_http_error_raises_source_not_found():
-    with make_client(lambda r: httpx.Response(429, json={"error": "rate limit"})) as client:
-        with pytest.raises(SourceNotFound, match="429"):
-            search_brave("x", client, "k")
+    with (
+        make_client(lambda r: httpx.Response(429, json={"error": "rate limit"})) as client,
+        pytest.raises(SourceNotFound, match="429"),
+    ):
+        search_brave("x", client, "k")
 
 
 def test_invalid_json_raises_source_not_found():
-    with make_client(lambda r: httpx.Response(200, text="<html>not json</html>")) as client:
-        with pytest.raises(SourceNotFound):
-            search_brave("x", client, "k")
+    with (
+        make_client(lambda r: httpx.Response(200, text="<html>not json</html>")) as client,
+        pytest.raises(SourceNotFound),
+    ):
+        search_brave("x", client, "k")
 
 
 def test_truthy_non_dict_body_raises_source_not_found():
     """200 with json=[1, 2] → raises SourceNotFound"""
-    with make_client(lambda r: httpx.Response(200, json=[1, 2])) as client:
-        with pytest.raises(SourceNotFound):
-            search_brave("x", client, "k")
+    with (
+        make_client(lambda r: httpx.Response(200, json=[1, 2])) as client,
+        pytest.raises(SourceNotFound),
+    ):
+        search_brave("x", client, "k")
 
 
 def test_non_dict_web_field_returns_empty_list():

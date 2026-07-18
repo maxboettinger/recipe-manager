@@ -67,6 +67,11 @@ def _format_amount(amount, unit: str) -> str | None:
     return f"{amount} {unit}".strip()
 
 
+def _difficulty(raw: dict) -> str:
+    level = raw.get("difficulty")
+    return DIFFICULTY.get(level, "") if isinstance(level, int) else ""
+
+
 def _parse_recipe(raw: dict, servings: int) -> Recipe:
     title = " ".join(part for part in [raw.get("name"), raw.get("headline")] if part).strip()
     by_id = {i.get("id"): i for i in raw.get("ingredients") or []}
@@ -109,7 +114,7 @@ def _parse_recipe(raw: dict, servings: int) -> Recipe:
         servings=str(chosen.get("yields")) if chosen else str(servings),
         prep_time=_duration(raw.get("prepTime")),
         total_time=_duration(raw.get("totalTime")) or _duration(raw.get("prepTime")),
-        difficulty=DIFFICULTY.get(raw.get("difficulty"), ""),
+        difficulty=_difficulty(raw),
         categories=["HelloFresh", *tags],
         tags=tags,
         allergens=[a["name"] for a in raw.get("allergens") or [] if a.get("name")],

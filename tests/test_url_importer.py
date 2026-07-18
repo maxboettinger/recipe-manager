@@ -58,9 +58,7 @@ def test_run_isolates_failures():
 
 def test_run_closes_self_created_client(monkeypatch):
     real_client = _client()
-    monkeypatch.setattr(
-        "recipe_manager.importers.url.httpx.Client", lambda **kwargs: real_client
-    )
+    monkeypatch.setattr("recipe_manager.importers.url.httpx.Client", lambda **kwargs: real_client)
     imp = UrlImporter()
     imp.run(["https://example.org/rezept"])
     assert imp.client.is_closed

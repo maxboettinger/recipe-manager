@@ -56,10 +56,13 @@ def doctor() -> None:
     checks = [
         ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0], True),
         ("QR decoder (zxing-cpp)", _check_zxing(), "", True),
-        ("OpenRouter key", bool(config.get_key("openrouter")),
-         "recipes keys set openrouter", True),
-        ("Brave Search key (optional)", bool(config.get_key("brave")),
-         "recipes keys set brave — aktiviert die Online-Titelsuche", False),
+        ("OpenRouter key", bool(config.get_key("openrouter")), "recipes keys set openrouter", True),
+        (
+            "Brave Search key (optional)",
+            bool(config.get_key("brave")),
+            "recipes keys set brave — aktiviert die Online-Titelsuche",
+            False,
+        ),
         ("Config dir", config_dir_ok, config_dir_detail, True),
         ("hellofresh.de reachable", _check_network(), "", True),
     ]

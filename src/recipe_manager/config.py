@@ -43,7 +43,7 @@ def load_config() -> Config:
     except tomllib.TOMLDecodeError as exc:
         raise ConfigError(f"Invalid config file {path}: {exc}") from exc
     hints = typing.get_type_hints(Config)
-    known: dict[str, object] = {}
+    known: dict[str, typing.Any] = {}
     for key, value in data.items():
         expected = hints.get(key)
         if expected is None:

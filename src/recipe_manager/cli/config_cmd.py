@@ -27,6 +27,7 @@ def config_get(key: str) -> None:
 def config_set(key: str, value: str) -> None:
     cfg = config.load_config()
     current = getattr(cfg, key)
+    coerced: int | str
     if isinstance(current, int):
         try:
             coerced = int(value)

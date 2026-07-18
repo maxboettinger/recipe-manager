@@ -18,7 +18,7 @@ def _attempts(image: Image.Image) -> Iterator[Image.Image]:
     gray = ImageOps.autocontrast(ImageOps.grayscale(image))
     yield gray
     for factor in (2, 3):
-        yield gray.resize((gray.width * factor, gray.height * factor), Image.LANCZOS)
+        yield gray.resize((gray.width * factor, gray.height * factor), Image.Resampling.LANCZOS)
 
 
 def decode_qr(path: Path) -> str | None:

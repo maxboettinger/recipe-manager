@@ -19,7 +19,7 @@ TITLE_SUFFIX = re.compile(r"\s*(?:Rezept\s*)?\|\s*HelloFresh\s*$", re.IGNORECASE
 def search_brave(title: str, client: httpx.Client, api_key: str) -> list[Candidate]:
     """Find hellofresh.de recipe pages for a title via the Brave Search API."""
     # Sanitize quotes in title to prevent injection in quoted phrase
-    sanitized_title = title.replace('"', ' ')
+    sanitized_title = title.replace('"', " ")
     resp = client.get(
         BRAVE_ENDPOINT,
         params={"q": f'site:hellofresh.de/recipes "{sanitized_title}"', "count": 10},

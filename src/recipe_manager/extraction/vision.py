@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import io
 from pathlib import Path
+from typing import Any
 
 import httpx
 from PIL import Image
@@ -52,7 +53,7 @@ def extract_card(
                     "image_url": {"url": f"data:image/jpeg;base64,{_encode_image(path)}"},
                 }
             )
-        body = {
+        body: dict[str, Any] = {
             "model": model,
             "messages": [{"role": "user", "content": content}],
             "response_format": {

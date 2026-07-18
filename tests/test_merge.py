@@ -8,7 +8,7 @@ def _card() -> CardExtraction:
         title="Bunny Burger",
         subtitle="mit Beyond Meat",
         tags=["Vegetarisch", "Family"],
-        total_time="30 – 40 Minuten",
+        total_time="30 – 40 Minuten",  # noqa: RUF001  # real HelloFresh card typography
         card_number="24",
         ingredients=[
             CardIngredient(name="Karotten Buns", amount_2p="2", amount_4p="4"),

@@ -117,10 +117,17 @@ anything else raised) — any command run under `--json` prints
 ## Development
 
 ```bash
-uv sync              # install deps into .venv
-uv run pytest        # run the test suite (offline — no network/keys needed)
-uv run ruff check .  # lint
+uv sync                        # install deps into .venv
+uv run pytest                  # run the test suite (offline — no network/keys needed)
+uv run ruff check .            # lint
+uv run ruff format --check .   # formatting
+uv run mypy src                # type check
 ```
+
+The full gate (also enforced via `pre-commit`, see `.pre-commit-config.yaml`) is:
+`uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src`.
+Run `uv run pre-commit install` once to enable the git hook, or
+`uv run pre-commit run --all-files` to run it manually.
 
 Architecture: `src/recipe_manager/{importers,sources,extraction,export}` — importers
 orchestrate, sources fetch/parse, extraction handles vision calls, export builds the

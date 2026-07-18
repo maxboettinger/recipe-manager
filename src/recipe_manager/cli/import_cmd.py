@@ -12,7 +12,7 @@ from recipe_manager.config import Config, load_config
 from recipe_manager.export.paprika import build_archive, download_photo, open_in_paprika
 from recipe_manager.importers.hellofresh import HelloFreshImporter
 from recipe_manager.importers.url import UrlImporter
-from recipe_manager.models import ImportOutcome
+from recipe_manager.models import ImportOutcome, Recipe
 
 
 @cli.group("import")
@@ -48,6 +48,10 @@ def _finish(
                 }
             )
             continue
+        # Invariant: ImportOutcome always sets exactly one of recipe/error, so
+        # the falsy-error branch above guarantees recipe is set here.
+        assert outcome.recipe is not None
+        recipe: Recipe | None
         if as_json:
             # --json implies non-interactive: behave as if --yes was passed,
             # and never emit the rich preview() output.

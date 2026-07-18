@@ -141,9 +141,7 @@ def test_web_search_consulted_only_when_search_empty():
 
 def test_web_search_skipped_when_search_has_hits():
     seen = []
-    imp = HelloFreshImporter(
-        Config(), client=object(), web_search=lambda t: seen.append(t) or []
-    )
+    imp = HelloFreshImporter(Config(), client=object(), web_search=lambda t: seen.append(t) or [])
     with (
         patch("recipe_manager.importers.hellofresh.search", return_value=FALLBACK),
         patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),

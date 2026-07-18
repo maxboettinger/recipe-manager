@@ -112,9 +112,7 @@ class HelloFreshImporter:
                     if not candidates:
                         candidates = self.web_search(title)
                     if candidates:
-                        picked = (
-                            self.choose(candidates) if len(candidates) > 1 else candidates[0]
-                        )
+                        picked = self.choose(candidates) if len(candidates) > 1 else candidates[0]
                         if picked:
                             online = fetch_recipe(picked.url, self.client, servings)
                 except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError):
