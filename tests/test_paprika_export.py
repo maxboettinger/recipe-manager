@@ -45,6 +45,7 @@ def test_to_paprika_dict_fields():
     assert "2. Braten." in d["directions"]
     assert "Pro Portion:" in d["nutritional_info"] and "Pro 100 g:" in d["nutritional_info"]
     assert "Allergene: Senf, Soja" in d["notes"]
+    assert "HelloFresh Rezeptkarte Nr. 24" in d["notes"]
     assert d["rating"] == 0 and d["photo_data"] is None
     assert d["source_url"] == "https://www.hellofresh.de/recipes/x-1"
 
@@ -74,3 +75,10 @@ def test_build_archive_roundtrip(tmp_path: Path):
         assert names[0].endswith(".paprikarecipe")
         payload = json.loads(gzip.decompress(zf.read(names[0])))
     assert payload["name"] == "Bunny Burger mit Beyond Meat"
+
+
+def test_build_archive_unique_entries_for_same_title(tmp_path: Path):
+    path = build_archive([(_recipe(), None), (_recipe(), None)], tmp_path)
+    with zipfile.ZipFile(path) as zf:
+        names = zf.namelist()
+    assert len(names) == 2 and len(set(names)) == 2

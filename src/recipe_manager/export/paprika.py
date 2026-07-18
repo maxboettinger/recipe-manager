@@ -69,7 +69,8 @@ def _notes_text(recipe: Recipe) -> str:
     if recipe.tips:
         blocks.append("Tipps:\n" + "\n".join(f"- {t}" for t in recipe.tips))
     if recipe.card_number:
-        blocks.append(f"HelloFresh Kartennummer: {recipe.card_number}")
+        label = f"{recipe.source} Rezeptkarte" if recipe.source else "Rezeptkarte"
+        blocks.append(f"{label} Nr. {recipe.card_number}")
     if recipe.notes:
         blocks.append(recipe.notes)
     blocks.append(f"Importiert mit recipe-manager am {datetime.now():%Y-%m-%d}.")
@@ -145,12 +146,17 @@ def build_archive(items: list[tuple[Recipe, bytes | None]], out_dir: Path) -> Pa
     else:
         stem = f"recipes-{datetime.now():%Y%m%d-%H%M%S}"
     path = out_dir / f"{stem}.paprikarecipes"
+    seen: set[str] = set()
     with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as zf:
         for idx, (recipe, photo) in enumerate(items):
             blob = gzip.compress(
                 json.dumps(to_paprika_dict(recipe, photo), ensure_ascii=False).encode()
             )
-            entry = f"{_safe_filename(recipe.title) or f'recipe-{idx}'}.paprikarecipe"
+            stem_name = _safe_filename(recipe.title) or f"recipe-{idx}"
+            entry = f"{stem_name}.paprikarecipe"
+            if entry in seen:
+                entry = f"{stem_name}-{idx}.paprikarecipe"
+            seen.add(entry)
             zf.writestr(entry, blob)
     return path
 
