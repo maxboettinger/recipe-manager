@@ -48,3 +48,4 @@ class ImportOutcome:
     source_ref: str
     recipe: Recipe | None = None
     error: str | None = None
+    hint: str | None = None

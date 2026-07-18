@@ -20,6 +20,9 @@ from recipe_manager.sources.hellofresh_web import (
     search,
 )
 from recipe_manager.sources.qr import decode_qr, resolve_recipe_url
+from recipe_manager.sources.web_search import search_brave
+
+HINT_BRAVE = "Tipp: 'recipes keys set brave' aktiviert die Online-Titelsuche."
 
 
 @register
@@ -32,11 +35,13 @@ class HelloFreshImporter:
         client: httpx.Client | None = None,
         extract: Callable[[list[Path]], CardExtraction] | None = None,
         choose: Callable[[list[Candidate]], Candidate | None] | None = None,
+        web_search: Callable[[str], list[Candidate]] | None = None,
     ):
         self.config = config
         self.client = client or new_client()
         self.extract = extract or self._default_extract
         self.choose = choose or (lambda candidates: candidates[0])
+        self.web_search = web_search or self._default_web_search
 
     def _default_extract(self, images: list[Path]) -> CardExtraction:
         api_key = get_key("openrouter")
@@ -45,6 +50,12 @@ class HelloFreshImporter:
                 "No OpenRouter API key configured. Run: recipes keys set openrouter"
             )
         return extract_card(images, api_key=api_key, model=self.config.vision_model)
+
+    def _default_web_search(self, title: str) -> list[Candidate]:
+        api_key = get_key("brave")
+        if not api_key:
+            return []
+        return search_brave(title, self.client, api_key)
 
     def run(
         self,
@@ -87,21 +98,33 @@ class HelloFreshImporter:
         self, images: list[Path], title: str | None, servings: int, offline: bool
     ) -> ImportOutcome:
         ref = title or ", ".join(p.name for p in images)
+        hint: str | None = None
         try:
             card = self.extract(images) if images else None
             if not title and card:
                 title = " ".join(p for p in [card.title, card.subtitle] if p).strip() or None
             online = None
             if title and not offline:
-                candidates = search(title, self.client)
-                if candidates:
-                    picked = self.choose(candidates) if len(candidates) > 1 else candidates[0]
-                    if picked:
-                        online = fetch_recipe(picked.url, self.client, servings)
+                try:
+                    candidates = search(title, self.client)
+                    if not candidates:
+                        candidates = self.web_search(title)
+                    if candidates:
+                        picked = (
+                            self.choose(candidates) if len(candidates) > 1 else candidates[0]
+                        )
+                        if picked:
+                            online = fetch_recipe(picked.url, self.client, servings)
+                except (RecipeManagerError, httpx.HTTPError):
+                    # A failed online lookup must not discard a paid extraction.
+                    if card is None:
+                        raise
+                if online is None and not get_key("brave"):
+                    hint = HINT_BRAVE
             card_recipe = card_to_recipe(card, servings) if card else None
             recipe = merge_recipes(online, card_recipe)
             if recipe is None:
                 raise SourceNotFound(f"Rezept nicht gefunden: {ref}")
-            return ImportOutcome(ref, recipe=recipe)
+            return ImportOutcome(ref, recipe=recipe, hint=hint)
         except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError) as exc:
-            return ImportOutcome(ref, error=str(exc))
+            return ImportOutcome(ref, error=str(exc), hint=hint)

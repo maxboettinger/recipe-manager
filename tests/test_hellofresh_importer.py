@@ -81,7 +81,10 @@ def test_offline_uses_card_only():
 
 def test_title_only_search_not_found_is_error():
     imp = HelloFreshImporter(Config(), client=object(), extract=lambda images: None)
-    with patch("recipe_manager.importers.hellofresh.search", return_value=[]):
+    with (
+        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
+    ):
         outcomes = imp.run([], title="Unbekanntes Rezept")
     assert outcomes[0].error is not None
 
@@ -111,3 +114,100 @@ def test_fetch_failure_isolated(importer):
     ):
         outcomes = importer.run([Path("back.jpg")])
     assert outcomes[0].error == "boom"
+
+
+FALLBACK = [Candidate("Bunny Burger", "https://www.hellofresh.de/recipes/b-1")]
+
+
+def test_web_search_consulted_only_when_search_empty():
+    seen = []
+
+    def fake_web_search(title):
+        seen.append(title)
+        return FALLBACK
+
+    imp = HelloFreshImporter(Config(), client=object(), web_search=fake_web_search)
+    with (
+        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
+        patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),
+    ):
+        outcomes = imp.run([], title="Bunny Burger")
+    assert seen == ["Bunny Burger"]
+    assert outcomes[0].recipe is ONLINE
+    assert outcomes[0].error is None
+
+
+def test_web_search_skipped_when_search_has_hits():
+    seen = []
+    imp = HelloFreshImporter(
+        Config(), client=object(), web_search=lambda t: seen.append(t) or []
+    )
+    with (
+        patch("recipe_manager.importers.hellofresh.search", return_value=FALLBACK),
+        patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),
+    ):
+        outcomes = imp.run([], title="Bunny Burger")
+    assert seen == []
+    assert outcomes[0].recipe is ONLINE
+
+
+def test_no_brave_key_degrades_to_card_with_hint():
+    card = CardExtraction(title="Bunny Burger")
+    imp = HelloFreshImporter(Config(), client=object(), extract=lambda images: card)
+    with (
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=None),
+        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
+    ):
+        outcomes = imp.run([Path("f.jpg")])
+    assert outcomes[0].error is None
+    assert outcomes[0].recipe.title == "Bunny Burger"
+    assert "keys set brave" in outcomes[0].hint
+
+
+def test_web_search_failure_keeps_card_recipe():
+    card = CardExtraction(title="Bunny Burger")
+
+    def broken_web_search(title):
+        raise SourceNotFound("Brave Search returned 500")
+
+    imp = HelloFreshImporter(
+        Config(), client=object(), extract=lambda images: card, web_search=broken_web_search
+    )
+    with (
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=None),
+        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value="key"),
+    ):
+        outcomes = imp.run([Path("f.jpg")])
+    assert outcomes[0].error is None
+    assert outcomes[0].recipe.title == "Bunny Burger"
+    assert outcomes[0].hint is None
+
+
+def test_fetch_failure_after_extraction_keeps_card_recipe():
+    card = CardExtraction(title="Bunny Burger")
+    imp = HelloFreshImporter(Config(), client=object(), extract=lambda images: card)
+    with (
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=None),
+        patch("recipe_manager.importers.hellofresh.search", return_value=FALLBACK),
+        patch(
+            "recipe_manager.importers.hellofresh.fetch_recipe",
+            side_effect=SourceNotFound("bot challenge"),
+        ),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value="key"),
+    ):
+        outcomes = imp.run([Path("f.jpg")])
+    assert outcomes[0].error is None
+    assert outcomes[0].recipe.title == "Bunny Burger"
+
+
+def test_title_only_not_found_error_carries_hint_without_key():
+    imp = HelloFreshImporter(Config(), client=object())
+    with (
+        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
+        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
+    ):
+        outcomes = imp.run([], title="Unbekanntes Rezept")
+    assert "Rezept nicht gefunden" in outcomes[0].error
+    assert "keys set brave" in outcomes[0].hint
