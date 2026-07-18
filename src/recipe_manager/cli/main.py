@@ -1,5 +1,9 @@
+import functools
+
 import click
 from rich.console import Console
+
+from recipe_manager.errors import RecipeManagerError
 
 console = Console()
 
@@ -11,6 +15,18 @@ console = Console()
 def cli(ctx: click.Context, verbose: bool) -> None:
     """Import recipes from anywhere into Paprika 3."""
     ctx.obj = {"verbose": verbose}
+
+
+def handle_errors(fn):
+    @functools.wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            return fn(*args, **kwargs)
+        except RecipeManagerError as exc:
+            console.print(f"[red]Error:[/] {exc}")
+            raise SystemExit(1) from exc
+
+    return wrapper
 
 
 # Command modules register themselves against `cli` on import (appended in later tasks).
