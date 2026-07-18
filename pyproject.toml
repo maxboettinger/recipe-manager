@@ -42,3 +42,5 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: hits real paid/networked APIs; run explicitly with -m live"]
