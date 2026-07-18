@@ -24,7 +24,7 @@ The only caller is `_finish()` in @/src/recipe_manager/cli/import_cmd.py, which 
 | `photo` / `photo_data` / `photo_hash` | `<UID>.jpg` name, base64 JPEG, sha256 — only when photo bytes were provided |
 | `uid` / `hash` / `created` | Uppercase UUID4; sha256 of the sorted-key JSON payload (excluding `hash` itself); timestamp |
 
-Photos are normalized by `prepare_photo` (RGB JPEG, ≤2048 px, quality 85); `download_photo` returns `None` on any HTTP or image error, so a broken image never blocks an export. `build_archive` names the file after the single recipe's sanitized title, or `recipes-<timestamp>` for batches, and de-duplicates entry names inside the zip by appending the index.
+Photos are normalized by `prepare_photo` (RGB JPEG, ≤2048 px, quality 85); `download_photo` returns `None` on any HTTP or image error, so a broken image never blocks an export. `build_archive` names the file after the single recipe's sanitized title, or `recipes-<timestamp>` for batches, and de-duplicates entry names inside the zip by appending the index. If the target path already exists on disk, `build_archive` appends a `" (2)"`, `" (3)"`, ... suffix (before the `.paprikarecipes` extension) until it finds a free name — it never overwrites an existing archive.
 
 ### Things to Know
 

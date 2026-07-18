@@ -62,7 +62,7 @@ everything without prompting (useful for batches).
 |---|---|
 | `recipes import hellofresh IMAGE...` | Import from photographed card(s); see options below. |
 | `recipes import url URL...` | Import one or more recipes from any supported website. |
-| `recipes keys set\|list\|path` | Store/inspect/locate API keys (`openrouter`, `mistral`, `brave`). |
+| `recipes keys set\|list\|path` | Store/inspect/locate API keys (`openrouter`, `brave`). |
 | `recipes config get\|set\|path` | Read/write config (`vision_model`, `output_dir`, `default_servings`). |
 | `recipes doctor` | Check Python version, QR decoder, keys, config dir, and network reachability. |
 
@@ -99,10 +99,11 @@ anything else raised) — any command run under `--json` prints
 
 **Known v1 limitations, worth knowing:**
 
-- **QR reliability.** A clean QR photo decodes essentially every time. A blurry,
-  glare-affected, or partially cropped photo may not decode at all — there's no
-  retry/enhancement step in v1. If that happens, the fallback path (above) kicks in
-  automatically as long as the card images are still passed in.
+- **QR reliability.** A clean QR photo decodes essentially every time, and a small
+  retry ladder (contrast enhancement + upscaling) recovers low-resolution shots. A
+  photo taken at a steep angle can still fail (perspective distortion is not
+  corrected). If that happens, the fallback path (above) kicks in automatically as
+  long as the card images are still passed in.
 - **`--title` search uses a web-search fallback.** hellofresh.de's live search page no
   longer server-renders results, so the importer first tries it, then falls back to the
   Brave Search API restricted to `hellofresh.de/recipes`. The fallback needs a (free)
@@ -124,7 +125,7 @@ anything else raised) — any command run under `--json` prints
 - Keys: `~/.config/recipe-manager/keys.json`, written with `0600` permissions and
   never echoed to the terminal or shell history. Run `recipes keys path` to print
   the location. Resolution order: environment variable (`OPENROUTER_API_KEY`,
-  `MISTRAL_API_KEY`, `BRAVE_SEARCH_API_KEY`) beats the stored key.
+  `BRAVE_SEARCH_API_KEY`) beats the stored key.
 - Optional: `recipes keys set brave` enables the `--title` web-search fallback (see
   above); without it, title search still works but degrades to card-only data (or, with
   no card images at all, to an error).

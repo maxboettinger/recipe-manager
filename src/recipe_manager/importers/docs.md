@@ -22,11 +22,11 @@ Importers are the pipeline conductors: they call into @/src/recipe_manager/sourc
 
 **Card-preserving degradation**: the whole online-lookup block (`search` → `web_search` → `choose` → `fetch_recipe`) is wrapped in a `try/except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError)`. If a card extraction already exists, the exception is swallowed and the outcome falls back to card-only data instead of discarding the paid vision extraction; if there is no card (pure `--title` import with no images), the exception re-raises and becomes the outcome's error. This mirrors the exception tuple `_fetch_outcome` and the outer `except` already use, so online-lookup failures are handled consistently everywhere in the importer.
 
-**Hint**: `ImportOutcome.hint` (see @/src/recipe_manager/models.py) is set to `HINT_BRAVE` ("Tipp: 'recipes keys set brave' aktiviert die Online-Titelsuche.") whenever a title-based, non-`--offline` lookup ends without an online recipe and no `brave` key is configured — regardless of whether the outcome ultimately succeeds (card-only) or errors, so the CLI can surface the tip either way.
+**Hint**: `ImportOutcome.hint` (see @/src/recipe_manager/models.py) is set to `HINT_BRAVE` ("Tipp: 'recipes keys set brave' aktiviert die Online-Titelsuche.") whenever a title-based, non-`--offline` lookup ends without an online recipe and no `brave` key is configured — regardless of whether the outcome ultimately succeeds (card-only) or errors, so the CLI can surface the tip either way. This only fires when the importer is using its own default `web_search` (tracked via the `self._default_search` flag set in `__init__`, `True` iff no `web_search` callable was injected) — if a caller (e.g. a test, or a future non-Brave search backend) injects its own `web_search`, a missing `brave` key is irrelevant and the hint is suppressed.
 
 `_default_extract` fails fast with `ExtractionError` ("Run: recipes keys set openrouter") before any network call if no OpenRouter key is configured — the cost-free abort from the spec.
 
-`url.py::UrlImporter.run()` is a thin loop over `scrape_url` from @/src/recipe_manager/sources/scraper.py, one `ImportOutcome` per URL.
+`url.py::UrlImporter.run()` is a thin loop over `scrape_url` from @/src/recipe_manager/sources/scraper.py, one `ImportOutcome` per URL. If no `client` is injected, `UrlImporter` creates its own `httpx.Client` and closes it in a `finally` block after `run()` completes (tracked via `self._own_client`); an injected client (tests, or a shared client from the CLI) is left open for the caller to manage.
 
 ### Things to Know
 

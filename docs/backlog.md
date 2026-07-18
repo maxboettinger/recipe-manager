@@ -2,6 +2,34 @@
 
 Decisions from the v1 wrap-up review (2026-07-18):
 
+## Done in v1.2.0 (2026-07-18)
+
+- **Global `--json` flag**: root `click.group` option in `src/recipe_manager/cli/main.py`;
+  `import` and `doctor` emit a single JSON object on stdout instead of rich output, and
+  `handle_errors` emits a `{"ok": false, "error": ...}` envelope under `--json` for both
+  `RecipeManagerError` and unexpected exceptions (traceback suppressed even with `-v`).
+  `--json` also forces `import` non-interactive (no `ui.confirm`/`ui.pick_candidate` prompts).
+- **`--servings` is `click.IntRange(2, 4)`**: out-of-range values now fail fast with Click's
+  own exit-2 error instead of silently falling back to config.
+- **Live vision smoke test**: `tests/test_live_vision.py`, behind a new `pytest` `live` marker
+  (`addopts = "-m 'not live'"` keeps it out of the default run), `skipif` no OpenRouter key or
+  no example images. Run live on 2026-07-18 — the vision leg is no longer untested end-to-end.
+- **QR preprocessing**: `src/recipe_manager/sources/qr.py::_attempts` adds a retry ladder
+  (grayscale + autocontrast, then 2x/3x LANCZOS upscales, ≤4 `zxingcpp` calls total). This
+  recovers resolution/downscale loss — proven against a synthetic degraded sample — but the
+  real angled photo (`examples/hello_fresh_back.jpeg`) still fails: perspective distortion is
+  a different problem the ladder doesn't address.
+- **`build_archive` no longer overwrites**: appends a `" (2)"`, `" (3)"`, ... suffix until it
+  finds a free path.
+- **Console module split**: shared Rich `Console` moved to `src/recipe_manager/console.py`;
+  `ui.py` imports it from there instead of from `cli/main.py`, removing the ui→cli reverse
+  dependency (`cli/main.py` still re-exports `console` for its own commands).
+- **`scraper.py` wraps `raise_for_status`**: HTTP error statuses now raise `SourceNotFound`
+  instead of a bare `httpx.HTTPStatusError`.
+- **`doctor` config-dir check is now real** (`_check_config_dir`, a writability probe), and
+  the unused `mistral` entry was dropped from `config.KEY_ENV` (`openrouter`/`brave` only —
+  the tool never had a Mistral integration).
+
 ## Done in v1.1 (2026-07-18)
 
 - **Web-search fallback for `--title`**: implemented in `src/recipe_manager/sources/web_search.py`
@@ -14,22 +42,10 @@ Decisions from the v1 wrap-up review (2026-07-18):
   (`search`, `web_search`, `choose`, `fetch_recipe`) now degrades to card-only data when a
   card extraction exists, and only re-raises when there's no card to fall back on.
 
-## v1.x — agreed follow-ups
+## Open
 
-- **Global `--json` flag** (decided by Max): spec'd but dropped during planning; add
-  machine-readable output for `import` results and `doctor`.
-
-## Nice-to-haves from the final review triage
-
-- `--servings` should be `click.IntRange(2, 4)` (currently `0` falls back to config).
-- One keyed live vision smoke test against `examples/`, `skipif` no OpenRouter key —
-  the vision path is the only leg never exercised live.
-- QR preprocessing (crop/upscale) — the sample card's photographed QR does not decode.
 - Paprika `hash` includes uid/created so it changes every export — stabilize when the
   v2 sync-API `--push` lands.
-- `build_archive` silently overwrites an existing same-name archive; uniquify or warn.
-- Move the shared rich `console` out of `cli/main.py` into its own module to break the
-  ui→cli reverse dependency.
-- Wrap `scraper.py`'s `raise_for_status` in `SourceNotFound` for message consistency.
-- `doctor`: make the config-dir check real (writability); drop or wire the unused
-  `mistral` key in `KEY_ENV`.
+- QR angled/perspective-distorted photos (e.g. `examples/hello_fresh_back.jpeg`) still
+  don't decode even with the v1.2.0 retry ladder — would need perspective correction,
+  not just resolution/contrast fixes.
