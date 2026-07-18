@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import json
 import sys
 
+import click
 import httpx
 from rich.table import Table
 
@@ -49,6 +51,7 @@ def _check_config_dir() -> tuple[bool, str]:
 @handle_errors
 def doctor() -> None:
     """Check that recipe-manager is ready to use."""
+    as_json = bool((click.get_current_context().obj or {}).get("json"))
     config_dir_ok, config_dir_detail = _check_config_dir()
     checks = [
         ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0], True),
@@ -60,14 +63,25 @@ def doctor() -> None:
         ("Config dir", config_dir_ok, config_dir_detail, True),
         ("hellofresh.de reachable", _check_network(), "", True),
     ]
-    table = Table(title="recipes doctor")
-    table.add_column("Check")
-    table.add_column("Status")
-    table.add_column("Detail", style="dim")
     ok = True
-    for name, passed, detail, required in checks:
+    for _name, passed, _detail, required in checks:
         ok = ok and (passed or not required)
-        table.add_row(name, _symbol(passed, required), detail)
-    console.print(table)
+    if as_json:
+        payload = {
+            "ok": ok,
+            "checks": [
+                {"name": name, "passed": passed, "required": required, "detail": detail}
+                for name, passed, detail, required in checks
+            ],
+        }
+        click.echo(json.dumps(payload, ensure_ascii=False))
+    else:
+        table = Table(title="recipes doctor")
+        table.add_column("Check")
+        table.add_column("Status")
+        table.add_column("Detail", style="dim")
+        for name, passed, detail, required in checks:
+            table.add_row(name, _symbol(passed, required), detail)
+        console.print(table)
     if not ok:
         raise SystemExit(1)

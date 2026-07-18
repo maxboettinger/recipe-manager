@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 
 from click.testing import CliRunner
@@ -126,6 +127,131 @@ def test_hint_is_rendered_alongside_error(monkeypatch, tmp_path):
     assert result.exit_code == 1
     assert "nicht gefunden" in result.output
     assert "keys set brave" in result.output
+
+
+def test_servings_out_of_range_exits_2(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with patch("recipe_manager.cli.import_cmd.HelloFreshImporter"):
+        result = CliRunner().invoke(
+            cli, ["import", "hellofresh", "--title", "X", "--servings", "0"]
+        )
+    assert result.exit_code == 2
+    assert "servings" in result.output.lower() and "2" in result.output
+
+
+def test_servings_in_range_passed_through(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with (
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
+        patch("recipe_manager.cli.import_cmd.open_in_paprika"),
+    ):
+        hf_cls.return_value.run.return_value = [ImportOutcome("X", recipe=RECIPE)]
+        result = CliRunner().invoke(
+            cli,
+            [
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--servings",
+                "3",
+                "--yes",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    _, kwargs = hf_cls.return_value.run.call_args
+    assert kwargs["servings"] == 3
+
+
+def test_json_flag_outputs_single_json_object_and_hides_rich_output(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    outcomes = [
+        ImportOutcome("Bunny", recipe=RECIPE),
+        ImportOutcome("Missing", error="nicht gefunden", hint="Tipp: xyz"),
+    ]
+    with (
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
+        patch("recipe_manager.cli.import_cmd.open_in_paprika") as opener,
+    ):
+        hf_cls.return_value.run.return_value = outcomes
+        result = CliRunner().invoke(
+            cli,
+            [
+                "--json",
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 1, result.output
+    payload = json.loads(result.output)
+    statuses = [o["status"] for o in payload["outcomes"]]
+    assert statuses == ["imported", "error"]
+    assert payload["archive"] is not None
+    assert payload["outcomes"][1]["error"] == "nicht gefunden"
+    assert payload["outcomes"][1]["hint"] == "Tipp: xyz"
+    # json.loads succeeding on the whole of stdout already proves no rich text
+    # leaked in before/after the payload (mixed content would fail to parse).
+    assert result.output.count("\n") == 1
+    opener.assert_not_called()
+
+
+def test_json_flag_forces_non_interactive_confirmation(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    outcomes = [ImportOutcome("Bunny", recipe=RECIPE)]
+    with (
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
+        patch("recipe_manager.cli.import_cmd.open_in_paprika"),
+    ):
+        hf_cls.return_value.run.return_value = outcomes
+        # no --yes, no stdin input: would hang/abort if confirm() prompted interactively
+        result = CliRunner().invoke(
+            cli,
+            [
+                "--json",
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 0, result.output
+    payload = json.loads(result.output)
+    assert payload["outcomes"][0]["status"] == "imported"
+    assert payload["outcomes"][0]["title"] == "Bunny Burger"
+
+
+def test_json_flag_archive_none_when_nothing_accepted(tmp_path, monkeypatch):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    outcomes = [ImportOutcome("Missing", error="nicht gefunden")]
+    with patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls:
+        hf_cls.return_value.run.return_value = outcomes
+        result = CliRunner().invoke(
+            cli,
+            [
+                "--json",
+                "import",
+                "hellofresh",
+                "--title",
+                "X",
+                "--no-open",
+                "--output",
+                str(tmp_path / "o"),
+            ],
+        )
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    assert payload["archive"] is None
 
 
 def test_hint_is_rendered(monkeypatch, tmp_path):

@@ -1,3 +1,4 @@
+import json
 import os
 from unittest.mock import patch
 
@@ -67,6 +68,32 @@ def test_check_config_dir_probes_writability(monkeypatch, tmp_path):
     assert ok is True
     assert detail == str(tmp_path)
     assert not (tmp_path / ".doctor-probe").exists()  # probe file cleaned up
+
+
+def test_doctor_json_output(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-x")
+    with patch("recipe_manager.cli.doctor_cmd._check_network", return_value=True):
+        result = CliRunner().invoke(cli, ["--json", "doctor"])
+    payload = json.loads(result.output)
+    assert result.output.count("\n") == 1  # single JSON object, nothing else
+    assert payload["ok"] == (result.exit_code == 0)
+    assert payload["ok"] is True
+    brave = next(c for c in payload["checks"] if "brave" in c["name"].lower())
+    assert brave["required"] is False
+    names = {c["name"] for c in payload["checks"]}
+    assert {"passed", "required", "detail", "name"} <= set(next(iter(payload["checks"])).keys())
+    assert len(names) == len(payload["checks"])
+
+
+def test_doctor_json_output_reflects_failure_exit_code(monkeypatch, tmp_path):
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with patch("recipe_manager.cli.doctor_cmd._check_network", return_value=True):
+        result = CliRunner().invoke(cli, ["--json", "doctor"])
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    assert payload["ok"] is False
 
 
 def test_symbol_returns_expected_markers():

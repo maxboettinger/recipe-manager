@@ -9,10 +9,16 @@ from recipe_manager.errors import RecipeManagerError
 @click.group(context_settings={"help_option_names": ["-h", "--help"]})
 @click.version_option(package_name="recipe-manager", prog_name="recipes")
 @click.option("-v", "--verbose", is_flag=True, help="Show tracebacks and debug detail.")
+@click.option(
+    "--json",
+    "as_json",
+    is_flag=True,
+    help="Emit machine-readable JSON on stdout instead of rich output.",
+)
 @click.pass_context
-def cli(ctx: click.Context, verbose: bool) -> None:
+def cli(ctx: click.Context, verbose: bool, as_json: bool) -> None:
     """Import recipes from anywhere into Paprika 3."""
-    ctx.obj = {"verbose": verbose}
+    ctx.obj = {"verbose": verbose, "json": as_json}
 
 
 def handle_errors(fn):

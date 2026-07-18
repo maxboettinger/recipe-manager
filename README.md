@@ -50,12 +50,17 @@ everything without prompting (useful for batches).
 | `recipes doctor` | Check Python version, QR decoder, keys, config dir, and network reachability. |
 
 `import hellofresh` options: `--title TEXT` (search by title, skip extraction),
-`--url URL` (exact recipe URL, skips QR/search entirely), `--servings N` (2/3/4,
-defaults to `default_servings` from config), `--yes`, `--offline` (card images
-only, no web lookups), `--output DIR`, `--no-open` (don't launch Paprika).
-`import url` shares `--yes`, `--output`, `--no-open`.
+`--url URL` (exact recipe URL, skips QR/search entirely), `--servings N` (2-4,
+rejected outside that range; defaults to `default_servings` from config), `--yes`,
+`--offline` (card images only, no web lookups), `--output DIR`, `--no-open`
+(don't launch Paprika). `import url` shares `--yes`, `--output`, `--no-open`.
 
-Every command supports `-v/--verbose` (show tracebacks) and `--version`.
+Every command supports `-v/--verbose` (show tracebacks) and `--version`. A global
+`--json` flag (before the subcommand, e.g. `recipes --json import hellofresh ...`
+or `recipes --json doctor`) switches `import` and `doctor` to a single
+machine-readable JSON object on stdout instead of rich output; `import` also
+becomes non-interactive in this mode (confirmation and candidate prompts are
+skipped, first candidate is taken).
 
 ## How the Hello Fresh pipeline works
 
