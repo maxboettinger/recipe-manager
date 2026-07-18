@@ -14,9 +14,10 @@ Before opening a PR, the full gate must pass:
 uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src
 ```
 
-This is also enforced by `pre-commit` (`.pre-commit-config.yaml`). Run
-`uv run pre-commit install` once to enable the git hook, or
-`uv run pre-commit run --all-files` to run it manually.
+`pre-commit` (`.pre-commit-config.yaml`) covers `ruff` lint/format plus a few hygiene
+hooks only — it does not run `pytest` or `mypy`. The full gate above runs in CI on
+every push/PR; run it manually before pushing. Run `uv run pre-commit install` once
+to enable the git hook, or `uv run pre-commit run --all-files` to run it manually.
 
 ## Workflow
 

@@ -30,6 +30,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Adopted `ruff format`, an extended `ruff` lint rule set, and `mypy --strict-equality`
   type checking across the codebase, with `pre-commit` wired to run all of the above.
 
+### Removed
+
+- The unused `mistral` key slot: `recipes keys set mistral` is no longer offered and
+  `MISTRAL_API_KEY` is no longer read. The tool never had a Mistral integration.
+
 ## [1.1.0] - 2026-07-18
 
 ### Added

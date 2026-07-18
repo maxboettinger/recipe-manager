@@ -624,8 +624,8 @@ git commit -m "docs: document Brave web-search fallback for --title"
 - [ ] **Step 1: One-time key setup** — copy the Brave key from bx's config into recipe-manager's keys store:
 
 ```bash
-python3 -c "import json;print(json.load(open('/Users/max/Library/Application Support/brave-search/config.json'))['api_key'])" \
-  | uv run recipes keys set brave
+# copy your Brave key from wherever you store it, then:
+uv run recipes keys set brave
 uv run recipes keys list   # expect: brave: set
 ```
 

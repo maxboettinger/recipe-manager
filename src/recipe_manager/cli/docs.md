@@ -8,7 +8,7 @@ Click command wiring for the `recipes` CLI. By design (see @/docs/superpowers/sp
 
 ### How it fits into the larger codebase
 
-`main.py:cli` is the console-script entry point declared in @/pyproject.toml. Command modules attach themselves to the root group as an import side effect: the bottom of `main.py` imports `config_cmd`, `doctor_cmd`, `import_cmd`, and `keys_cmd` (with a `noqa` for the late import), and each module registers via `@cli.group(...)` / `@cli.command(...)` decorators at import time. `main.py` also owns the single shared Rich `Console` used by every module that prints, including @/src/recipe_manager/ui.py.
+`main.py:cli` is the console-script entry point declared in @/pyproject.toml. Command modules attach themselves to the root group as an import side effect: the bottom of `main.py` imports `config_cmd`, `doctor_cmd`, `import_cmd`, and `keys_cmd` (with a `noqa` for the late import), and each module registers via `@cli.group(...)` / `@cli.command(...)` decorators at import time. The single shared Rich `Console` used by every module that prints (including @/src/recipe_manager/ui.py) lives in @/src/recipe_manager/console.py; `main.py` only imports it (`from recipe_manager.console import console`), it does not own it.
 
 ### Core Implementation
 

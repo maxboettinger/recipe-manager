@@ -48,6 +48,15 @@ def test_load_config_rejects_wrong_type_for_int_field(monkeypatch, tmp_path):
         load_config()
 
 
+def test_load_config_rejects_bool_for_int_field(monkeypatch, tmp_path):
+    # bool is a subclass of int in Python, so isinstance(True, int) is True; TOML
+    # `default_servings = true` must not silently pass as a valid int.
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
+    (tmp_path / "config.toml").write_text("default_servings = true\n")
+    with pytest.raises(ConfigError, match="default_servings"):
+        load_config()
+
+
 def test_set_key_writes_0600_and_get_key_reads(monkeypatch, tmp_path):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path))
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)

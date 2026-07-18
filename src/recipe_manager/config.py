@@ -48,6 +48,11 @@ def load_config() -> Config:
         expected = hints.get(key)
         if expected is None:
             continue
+        if expected is int and isinstance(value, bool):
+            raise ConfigError(
+                f"Invalid type for {key} in {path}: "
+                f"expected {expected.__name__}, got {type(value).__name__}"
+            )
         if not isinstance(value, expected):
             raise ConfigError(
                 f"Invalid type for {key} in {path}: "

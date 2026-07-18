@@ -77,10 +77,13 @@ Every command supports `-v/--verbose` (show tracebacks) and `--version`. A globa
 or `recipes --json doctor`) switches `import` and `doctor` to a single
 machine-readable JSON object on stdout instead of rich output; `import` also
 becomes non-interactive in this mode (confirmation and candidate prompts are
-skipped, first candidate is taken). The "exactly one JSON object on stdout"
-contract holds even when a command fails outright (bad config, network error,
-anything else raised) — any command run under `--json` prints
-`{"ok": false, "error": "..."}` and exits 1 instead of rich error text.
+skipped, first candidate is taken). The `{"ok": false, "error": "..."}` envelope
+covers any error raised inside a command (bad config, network error, and so on) and
+exits 1 instead of printing rich error text. It does not cover Click's own usage
+errors (unknown flags, `--servings 5` outside the allowed range): those exit 2 with
+plain usage text on stderr and nothing on stdout, before the command body — and
+therefore `--json` — ever runs. Note also that `--json` does not imply `--no-open`;
+pass `--no-open` explicitly in automation to avoid launching Paprika.
 
 ## How the Hello Fresh pipeline works
 
@@ -131,6 +134,8 @@ anything else raised) — any command run under `--json` prints
   no card images at all, to an error).
 - Run `recipes doctor` any time to check that everything (Python version, QR
   decoder, key, config dir, network) is in order.
+- The CLI's user-facing output (prompts, confirmations, error text) is intentionally
+  German — the tool targets HelloFresh Germany.
 
 ## Development
 
@@ -142,10 +147,12 @@ uv run ruff format --check .   # formatting
 uv run mypy src                # type check
 ```
 
-The full gate (also enforced via `pre-commit`, see `.pre-commit-config.yaml`) is:
+The full gate is:
 `uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src`.
-Run `uv run pre-commit install` once to enable the git hook, or
-`uv run pre-commit run --all-files` to run it manually.
+`pre-commit` (see `.pre-commit-config.yaml`) only covers `ruff` lint/format plus a few
+hygiene hooks — not `pytest`/`mypy` — so run the full gate manually before pushing; CI
+runs it on every push/PR. Run `uv run pre-commit install` once to enable the git hook,
+or `uv run pre-commit run --all-files` to run it manually.
 
 **Example card photos.** The sample Hello Fresh card photos used for manual testing
 (`examples/*.jpg|jpeg|png`) are not distributed in this repository — they're
