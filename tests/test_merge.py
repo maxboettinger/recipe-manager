@@ -1,6 +1,6 @@
 from recipe_manager.extraction.card_schema import CardExtraction, CardIngredient, CardStep
 from recipe_manager.merge import card_to_recipe, merge_recipes
-from recipe_manager.models import Recipe
+from recipe_manager.models import Nutrition, Recipe
 
 
 def _card() -> CardExtraction:
@@ -62,3 +62,12 @@ def test_card_to_recipe_skips_nameless_ingredients_and_empty_steps():
     r = card_to_recipe(card, servings=2)
     assert [i.name for i in r.ingredients] == ["Salz"]
     assert [s.text for s in r.steps] == ["Salzen."]
+
+
+def test_merge_backfills_per_100g_when_online_has_per_portion():
+    online = Recipe(title="X", nutrition=Nutrition(per_portion={"Brennwert": "968 kcal"}))
+    card = card_to_recipe(_card(), servings=2)
+    card.nutrition.per_100g = {"Fett": "7,8 g"}
+    merged = merge_recipes(online, card)
+    assert merged.nutrition.per_portion == {"Brennwert": "968 kcal"}
+    assert merged.nutrition.per_100g == {"Fett": "7,8 g"}
