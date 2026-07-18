@@ -103,3 +103,21 @@ def test_json_error_envelope_for_unexpected_exception(tmp_path, monkeypatch):
     assert payload["ok"] is False
     assert payload["error"] == "ValueError: kaputt"
     assert result.output.count("\n") == 1
+
+
+def test_json_suppresses_traceback_with_verbose_flag(tmp_path, monkeypatch):
+    """Verify that --json suppresses the rich traceback even when -v is set."""
+    monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
+    with patch(
+        "recipe_manager.cli.import_cmd.load_config", side_effect=ValueError("kaputt")
+    ):
+        result = CliRunner().invoke(
+            cli, ["-v", "--json", "import", "hellofresh", "--title", "X"]
+        )
+
+    assert result.exit_code == 1
+    payload = json.loads(result.output)
+    assert payload["ok"] is False
+    assert payload["error"] == "ValueError: kaputt"
+    assert result.output.count("\n") == 1
+    assert "Traceback" not in result.output

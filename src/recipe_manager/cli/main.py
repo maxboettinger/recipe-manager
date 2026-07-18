@@ -38,9 +38,10 @@ def handle_errors(fn):
             raise
         except Exception as exc:
             ctx = click.get_current_context(silent=True)
-            if ctx and ctx.obj and ctx.obj.get("verbose"):
+            is_json = ctx and ctx.obj and ctx.obj.get("json")
+            if ctx and ctx.obj and ctx.obj.get("verbose") and not is_json:
                 console.print_exception()
-            if ctx and ctx.obj and ctx.obj.get("json"):
+            if is_json:
                 click.echo(
                     json.dumps(
                         {"ok": False, "error": f"{type(exc).__name__}: {exc}"},
