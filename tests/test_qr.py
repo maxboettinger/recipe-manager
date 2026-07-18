@@ -25,6 +25,17 @@ def test_decode_qr_none_for_plain_image(tmp_path):
     assert decode_qr(path) is None
 
 
+def test_decode_qr_none_for_truncated_image(tmp_path):
+    from PIL import Image
+
+    src = tmp_path / "ok.jpg"
+    Image.new("RGB", (400, 400), "white").save(src)
+    data = src.read_bytes()
+    bad = tmp_path / "truncated.jpg"
+    bad.write_bytes(data[: len(data) // 4])
+    assert decode_qr(bad) is None
+
+
 def test_resolve_recipe_url_follows_redirect():
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "hf.li":

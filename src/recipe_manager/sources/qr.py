@@ -10,9 +10,10 @@ from PIL import Image
 def decode_qr(path: Path) -> str | None:
     try:
         image = Image.open(path)
-    except OSError:
+        results = zxingcpp.read_barcodes(image)
+    except (OSError, TypeError):
         return None
-    for result in zxingcpp.read_barcodes(image):
+    for result in results:
         text = result.text or ""
         if text.startswith(("http://", "https://")):
             return text
