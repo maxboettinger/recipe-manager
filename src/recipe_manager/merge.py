@@ -44,7 +44,7 @@ def _empty(value) -> bool:
 def _copy_container(value):
     """Copy a container value so the merged recipe doesn't alias the source's."""
     if isinstance(value, list):
-        return list(value)
+        return [v.model_copy(deep=True) if isinstance(v, BaseModel) else v for v in value]
     if isinstance(value, dict):
         return dict(value)
     if isinstance(value, BaseModel):

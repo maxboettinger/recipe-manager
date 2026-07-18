@@ -85,3 +85,12 @@ def test_merge_backfills_per_100g_when_online_has_per_portion():
     merged = merge_recipes(online, card)
     assert merged.nutrition.per_portion == {"Brennwert": "968 kcal"}
     assert merged.nutrition.per_100g == {"Fett": "7,8 g"}
+
+
+def test_merge_deep_copies_pydantic_elements_in_lists():
+    online = Recipe(title="Online", ingredients=[], steps=[])
+    card = card_to_recipe(_card(), servings=2)
+    merged = merge_recipes(online, card)
+    assert merged.ingredients[0].name == "Karotten Buns"
+    card.ingredients[0].name = "MUTATED"
+    assert merged.ingredients[0].name == "Karotten Buns"
