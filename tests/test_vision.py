@@ -98,3 +98,19 @@ def test_images_are_downscaled(tmp_path):
     raw = base64.b64decode(part["image_url"]["url"].split(",", 1)[1])
     img = Image.open(io.BytesIO(raw))
     assert max(img.size) <= 2000
+
+
+def test_extract_card_tolerates_null_ingredient_name(tmp_path):
+    partial = json.dumps(
+        {
+            "title": "Bunny Burger",
+            "ingredients": [{"name": None, "amount_2p": "2"}],
+            "steps": [{"title": None, "text": None}],
+        }
+    )
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, json=_completion(partial)))
+    )
+    card = extract_card([_image(tmp_path, "f.jpg")], "k", "m", client=client)
+    assert card.title == "Bunny Burger"
+    assert card.ingredients[0].name is None

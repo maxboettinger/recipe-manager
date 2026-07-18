@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class CardIngredient(BaseModel):
-    name: str
+    name: str | None = None
     amount_2p: str | None = None
     amount_3p: str | None = None
     amount_4p: str | None = None
@@ -13,7 +13,7 @@ class CardIngredient(BaseModel):
 
 class CardStep(BaseModel):
     title: str | None = None
-    text: str
+    text: str | None = None
 
 
 class CardExtraction(BaseModel):
