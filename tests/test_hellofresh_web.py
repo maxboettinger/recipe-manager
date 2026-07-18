@@ -65,3 +65,31 @@ def test_search_returns_recipe_candidates_only():
         "https://www.hellofresh.de/recipes/bunny-burger-999",
     ]
     assert results[0].title.startswith("Hoppel hoppel")
+
+
+def test_fetch_recipe_raises_on_malformed_next_data():
+    html = '<script id="__NEXT_DATA__" type="application/json">{not json</script>'
+    with pytest.raises(SourceNotFound):
+        fetch_recipe("https://www.hellofresh.de/recipes/x-1", _client(html))
+
+
+def test_fetch_recipe_raises_source_not_found_on_404():
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(404, text="nope")),
+        follow_redirects=True,
+    )
+    with pytest.raises(SourceNotFound):
+        fetch_recipe("https://www.hellofresh.de/recipes/gone-1", client)
+
+
+def test_search_filters_irrelevant_candidates():
+    html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        '{"props":{"nav":[{"name":"Beliebte Rezepte","websiteUrl":'
+        '"https://www.hellofresh.de/recipes/popular-1"}],"results":{"items":['
+        '{"name":"Bunny Burger mit Beyond Meat","websiteUrl":'
+        '"https://www.hellofresh.de/recipes/bunny-burger-2"}]}}}'
+        "</script>"
+    )
+    results = search("bunny burger", _client(html))
+    assert [c.url for c in results] == ["https://www.hellofresh.de/recipes/bunny-burger-2"]

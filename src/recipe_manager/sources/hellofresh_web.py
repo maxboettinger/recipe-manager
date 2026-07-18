@@ -37,7 +37,10 @@ def _next_data(html: str) -> dict:
     )
     if not match:
         raise SourceNotFound("Page contains no __NEXT_DATA__ (layout change or bot challenge).")
-    return json.loads(match.group(1))
+    try:
+        return json.loads(match.group(1))
+    except json.JSONDecodeError as exc:
+        raise SourceNotFound(f"__NEXT_DATA__ is not valid JSON: {exc}") from exc
 
 
 def _duration(iso: str | None) -> str:
@@ -121,7 +124,12 @@ def _parse_recipe(raw: dict, servings: int) -> Recipe:
 
 def fetch_recipe(url: str, client: httpx.Client, servings: int = 2) -> Recipe:
     resp = client.get(url, headers=HEADERS)
-    resp.raise_for_status()
+    try:
+        resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise SourceNotFound(
+            f"HelloFresh returned {exc.response.status_code} for {exc.request.url}"
+        ) from exc
     data = _next_data(resp.text)
     raw = ((data.get("props") or {}).get("pageProps") or {}).get("ssrPayload") or {}
     recipe = raw.get("recipe")
@@ -142,9 +150,29 @@ def _walk_candidates(node, found: dict[str, str]) -> None:
             _walk_candidates(item, found)
 
 
+def _filter_relevant(query: str, candidates: list[Candidate]) -> list[Candidate]:
+    tokens = [t for t in re.findall(r"\w+", query.lower()) if len(t) > 2]
+    if not tokens:
+        return candidates
+    scored = []
+    for cand in candidates:
+        title = cand.title.lower()
+        hits = sum(1 for t in tokens if t in title)
+        if hits:
+            scored.append((hits, cand))
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [cand for _, cand in scored]
+
+
 def search(query: str, client: httpx.Client) -> list[Candidate]:
     resp = client.get(f"{BASE}/recipes/search", params={"q": query}, headers=HEADERS)
-    resp.raise_for_status()
+    try:
+        resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise SourceNotFound(
+            f"HelloFresh returned {exc.response.status_code} for {exc.request.url}"
+        ) from exc
     found: dict[str, str] = {}
     _walk_candidates(_next_data(resp.text), found)
-    return [Candidate(title=title, url=url) for url, title in found.items()][:10]
+    candidates = [Candidate(title=title, url=url) for url, title in found.items()]
+    return _filter_relevant(query, candidates)[:10]
