@@ -12,6 +12,7 @@ import uuid
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import httpx
 from PIL import Image
@@ -77,7 +78,7 @@ def _notes_text(recipe: Recipe) -> str:
     return "\n\n".join(blocks)
 
 
-def to_paprika_dict(recipe: Recipe, photo_bytes: bytes | None = None) -> dict[str, object]:
+def to_paprika_dict(recipe: Recipe, photo_bytes: bytes | None = None) -> dict[str, Any]:
     uid = str(uuid.uuid4()).upper()
     data = {
         "uid": uid,
