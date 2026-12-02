@@ -35,7 +35,7 @@ def _image(tmp_path: Path, name: str) -> Path:
     return path
 
 
-def _completion(content: str) -> dict:
+def _completion(content: str) -> dict[str, object]:
     return {"choices": [{"message": {"content": content}}]}
 
 
