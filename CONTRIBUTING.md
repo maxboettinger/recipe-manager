@@ -11,11 +11,11 @@ uv sync                        # install deps into .venv
 Before opening a PR, the full gate must pass:
 
 ```bash
-uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src
+uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest
 ```
 
 `pre-commit` (`.pre-commit-config.yaml`) covers `ruff` lint/format plus a few hygiene
-hooks only — it does not run `pytest` or `mypy`. The full gate above runs in CI on
+hooks only — it does not run `pytest` or `ty`. The full gate above runs in CI on
 every push/PR; run it manually before pushing. Run `uv run pre-commit install` once
 to enable the git hook, or `uv run pre-commit run --all-files` to run it manually.
 
@@ -27,7 +27,7 @@ to enable the git hook, or `uv run pre-commit run --all-files` to run it manuall
   excluded from the default run (see `pyproject.toml`'s `addopts`).
 - Keep commits scoped and use a conventional-ish style, as seen in `git log`:
   `feat: ...`, `fix: ...`, `docs: ...`, `test: ...`, `chore: ...`, `ci: ...`.
-- Match the existing code style (`ruff format`, `ruff check`) and keep `mypy src` clean.
+- Match the existing code style (`ruff format`, `ruff check`) and keep `ty check` clean.
 
 ## Reporting issues
 

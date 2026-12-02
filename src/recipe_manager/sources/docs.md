@@ -31,6 +31,6 @@ Called exclusively by @/src/recipe_manager/importers (and `hellofresh_web.BASE`/
 - `_walk_candidates` deduplicates by URL via `setdefault`, keeping the first title seen for a URL; `web_search.search_brave` does the same with its `found` dict, keyed by the canonical (query-stripped) URL.
 - HTTP errors and invalid JSON from the Brave endpoint both raise `SourceNotFound`, matching how the rest of `sources/` reports failures to the importer layer.
 - `qr.py`'s retry ladder only recovers resolution/downscale loss, not perspective distortion: the real photographed sample `examples/hello_fresh_back.jpeg` (a HelloFresh card shot at an angle) still returns `None` from `decode_qr` even with the ladder in place. Angled/perspective-distorted photos remain an unsolved case.
-- `zxing-cpp` 3.1.0's bundled `.pyi` stub has an invalid-syntax bug (a `None = 0` IntEnum member) that mypy cannot parse at all. @/pyproject.toml's `[[tool.mypy.overrides]]` for `zxingcpp.*` sets both `ignore_missing_imports = true` and `follow_imports = "skip"` to avoid a hard parse error — the `follow_imports = "skip"` is the load-bearing part here, not just the usual untyped-upstream `ignore_missing_imports`.
+- `zxing-cpp` 3.1.0's bundled `.pyi` stub has an invalid-syntax bug (a `None = 0` IntEnum member); ty 1.0.0 reads it without any setting in pyproject.toml.
 
 Created and maintained by Nori.
