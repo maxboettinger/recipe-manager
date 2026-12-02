@@ -205,7 +205,9 @@ def test_vision_extracts_sample_card():
     from recipe_manager.config import load_config
     from recipe_manager.extraction.vision import extract_card
 
-    card = extract_card(EXAMPLES[:2], api_key=get_key("openrouter"), model=load_config().vision_model)
+    card = extract_card(
+        EXAMPLES[:2], api_key=get_key("openrouter"), model=load_config().vision_model
+    )
     assert card.title  # non-empty title proves the end-to-end vision leg
 ```
 

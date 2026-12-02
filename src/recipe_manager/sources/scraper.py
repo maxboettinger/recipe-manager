@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from urllib.parse import urlparse
 
 import httpx
@@ -16,7 +17,7 @@ GENERIC_HEADERS = {
 }
 
 
-def _try(fn, default=None):
+def _try[T](fn: Callable[[], T | None], default: T | None = None) -> T | None:
     try:
         value = fn()
         return value if value is not None else default

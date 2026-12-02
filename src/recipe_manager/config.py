@@ -81,7 +81,8 @@ def get_key(name: str) -> str | None:
     path = _keys_path()
     if path.exists():
         try:
-            return json.loads(path.read_text()).get(name)
+            keys: dict[str, str] = json.loads(path.read_text())
+            return keys.get(name)
         except json.JSONDecodeError as exc:
             raise ConfigError(f"Invalid keys file {path}: {exc}") from exc
     return None

@@ -87,7 +87,7 @@ def pick_candidate(candidates: list[Candidate]) -> Candidate | None:
     for idx, cand in enumerate(candidates, 1):
         table.add_row(str(idx), cand.title, cand.url)
     console.print(table)
-    choice = click.prompt("Nummer wählen (0 = abbrechen)", type=int, default=1)
+    choice: int = click.prompt("Nummer wählen (0 = abbrechen)", type=int, default=1)
     if choice < 1 or choice > len(candidates):
         return None
     return candidates[choice - 1]

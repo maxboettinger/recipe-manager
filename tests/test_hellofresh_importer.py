@@ -163,7 +163,7 @@ def test_no_brave_key_degrades_to_card_with_hint():
         outcomes = imp.run([Path("f.jpg")])
     assert outcomes[0].error is None
     assert outcomes[0].recipe.title == "Bunny Burger"
-    assert "keys set brave" in outcomes[0].hint
+    assert "keys set brave" in outcomes[0].hint  # ty: ignore[unsupported-operator]  # hint is str | None; a None fails the test
 
 
 def test_web_search_failure_keeps_card_recipe():
@@ -243,8 +243,8 @@ def test_title_only_not_found_error_carries_hint_without_key():
         patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
     ):
         outcomes = imp.run([], title="Unbekanntes Rezept")
-    assert "Rezept nicht gefunden" in outcomes[0].error
-    assert "keys set brave" in outcomes[0].hint
+    assert "Rezept nicht gefunden" in outcomes[0].error  # ty: ignore[unsupported-operator]  # error is str | None; a None fails the test
+    assert "keys set brave" in outcomes[0].hint  # ty: ignore[unsupported-operator]  # hint is str | None; a None fails the test
 
 
 def test_title_only_lookup_raises_carries_hint_without_key():
@@ -257,5 +257,5 @@ def test_title_only_lookup_raises_carries_hint_without_key():
         patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
     ):
         outcomes = imp.run([], title="Bunny Burger")
-    assert "bot challenge" in outcomes[0].error
-    assert "keys set brave" in outcomes[0].hint
+    assert "bot challenge" in outcomes[0].error  # ty: ignore[unsupported-operator]  # error is str | None; a None fails the test
+    assert "keys set brave" in outcomes[0].hint  # ty: ignore[unsupported-operator]  # hint is str | None; a None fails the test

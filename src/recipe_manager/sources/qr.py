@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 import httpx
@@ -42,7 +42,7 @@ def decode_qr(path: Path) -> str | None:
     return None
 
 
-def _first_url(results) -> str | None:
+def _first_url(results: Iterable[zxingcpp.Barcode]) -> str | None:
     for result in results:
         text = result.text or ""
         if text.startswith(("http://", "https://")):

@@ -45,7 +45,7 @@ def extract_card(
     owns_client = client is None
     client = client or httpx.Client(timeout=90)
     try:
-        content: list[dict] = [{"type": "text", "text": PROMPT}]
+        content: list[dict[str, Any]] = [{"type": "text", "text": PROMPT}]
         for path in image_paths:
             content.append(
                 {

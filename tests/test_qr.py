@@ -27,7 +27,7 @@ def _degraded_qr_image(tmp_path: Path, payload: str) -> Path:
     # distance/angle. Empirically tuned: 660px source down to 37x37.
     path = tmp_path / "degraded.png"
     image = qrcode.make(payload, box_size=20, border=4).convert("RGB")
-    small = image.resize((37, 37), Image.LANCZOS)
+    small = image.resize((37, 37), Image.Resampling.LANCZOS)
     small.save(path)
     return path
 

@@ -36,7 +36,7 @@ class HelloFreshImporter:
         extract: Callable[[list[Path]], CardExtraction] | None = None,
         choose: Callable[[list[Candidate]], Candidate | None] | None = None,
         web_search: Callable[[str], list[Candidate]] | None = None,
-    ):
+    ) -> None:
         self.config = config
         self.client = client or new_client()
         self.extract = extract or self._default_extract

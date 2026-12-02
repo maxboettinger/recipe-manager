@@ -13,7 +13,7 @@ from recipe_manager.sources.scraper import scrape_url
 class UrlImporter:
     name = "url"
 
-    def __init__(self, client: httpx.Client | None = None):
+    def __init__(self, client: httpx.Client | None = None) -> None:
         self._own_client = client is None
         self.client = client or httpx.Client(follow_redirects=True, timeout=20)
 

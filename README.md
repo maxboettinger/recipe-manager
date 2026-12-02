@@ -144,13 +144,13 @@ uv sync                        # install deps into .venv
 uv run pytest                  # run the test suite (offline — no network/keys needed)
 uv run ruff check .            # lint
 uv run ruff format --check .   # formatting
-uv run mypy src                # type check
+uv run ty check                # type check
 ```
 
 The full gate is:
-`uv run pytest && uv run ruff check . && uv run ruff format --check . && uv run mypy src`.
+`uv run ruff check . && uv run ruff format --check . && uv run ty check && uv run pytest`.
 `pre-commit` (see `.pre-commit-config.yaml`) only covers `ruff` lint/format plus a few
-hygiene hooks — not `pytest`/`mypy` — so run the full gate manually before pushing; CI
+hygiene hooks — not `pytest`/`ty` — so run the full gate manually before pushing; CI
 runs it on every push/PR. Run `uv run pre-commit install` once to enable the git hook,
 or `uv run pre-commit run --all-files` to run it manually.
 
