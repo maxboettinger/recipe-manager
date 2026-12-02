@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -31,12 +32,13 @@ def new_client() -> httpx.Client:
     return httpx.Client(headers=HEADERS, follow_redirects=True, timeout=20)
 
 
-def _next_data(html: str) -> dict:
+def _next_data(html: str) -> dict[str, Any]:
     match = re.search(r'<script[^>]*\bid="__NEXT_DATA__"[^>]*>(.*?)</script>', html, re.S)
     if not match:
         raise SourceNotFound("Page contains no __NEXT_DATA__ (layout change or bot challenge).")
     try:
-        return json.loads(match.group(1))
+        data: dict[str, Any] = json.loads(match.group(1))
+        return data
     except json.JSONDecodeError as exc:
         raise SourceNotFound(f"__NEXT_DATA__ is not valid JSON: {exc}") from exc
 
@@ -59,7 +61,7 @@ def _strip_html(text: str) -> str:
     return re.sub(r"<[^>]+>", "", text).strip()
 
 
-def _format_amount(amount, unit: str) -> str | None:
+def _format_amount(amount: float | str | None, unit: str) -> str | None:
     if amount is None:
         return unit or None
     if isinstance(amount, float) and amount.is_integer():
@@ -67,12 +69,12 @@ def _format_amount(amount, unit: str) -> str | None:
     return f"{amount} {unit}".strip()
 
 
-def _difficulty(raw: dict) -> str:
+def _difficulty(raw: dict[str, Any]) -> str:
     level = raw.get("difficulty")
     return DIFFICULTY.get(level, "") if isinstance(level, int) else ""
 
 
-def _parse_recipe(raw: dict, servings: int) -> Recipe:
+def _parse_recipe(raw: dict[str, Any], servings: int) -> Recipe:
     title = " ".join(part for part in [raw.get("name"), raw.get("headline")] if part).strip()
     by_id = {i.get("id"): i for i in raw.get("ingredients") or []}
     yields = raw.get("yields") or []
@@ -145,7 +147,7 @@ def fetch_recipe(url: str, client: httpx.Client, servings: int = 2) -> Recipe:
     return _parse_recipe(recipe, servings)
 
 
-def _walk_candidates(node, found: dict[str, str]) -> None:
+def _walk_candidates(node: object, found: dict[str, str]) -> None:
     if isinstance(node, dict):
         name, url = node.get("name"), node.get("websiteUrl") or node.get("url")
         if isinstance(name, str) and isinstance(url, str) and "/recipes/" in url:

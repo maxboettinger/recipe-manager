@@ -1,3 +1,6 @@
+from collections.abc import Sequence
+
+
 class RecipeManagerError(Exception):
     """Base for all expected recipe-manager failures."""
 
@@ -15,7 +18,7 @@ class SourceNotFound(RecipeManagerError):
 
 
 class AmbiguousMatch(RecipeManagerError):
-    def __init__(self, message: str, candidates: list):
+    def __init__(self, message: str, candidates: Sequence[object]) -> None:
         super().__init__(message)
         self.candidates = candidates
 

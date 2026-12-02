@@ -1,5 +1,6 @@
 import functools
 import json
+from collections.abc import Callable
 
 import click
 
@@ -22,9 +23,9 @@ def cli(ctx: click.Context, verbose: bool, as_json: bool) -> None:
     ctx.obj = {"verbose": verbose, "json": as_json}
 
 
-def handle_errors(fn):
+def handle_errors[**P, R](fn: Callable[P, R]) -> Callable[P, R]:
     @functools.wraps(fn)
-    def wrapper(*args, **kwargs):
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         try:
             return fn(*args, **kwargs)
         except RecipeManagerError as exc:

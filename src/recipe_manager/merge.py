@@ -2,11 +2,11 @@ from __future__ import annotations
 
 from pydantic import BaseModel
 
-from recipe_manager.extraction.card_schema import CardExtraction
+from recipe_manager.extraction.card_schema import CardExtraction, CardIngredient
 from recipe_manager.models import Ingredient, Nutrition, Recipe, Step
 
 
-def _amount_for(ing, servings: int) -> str | None:
+def _amount_for(ing: CardIngredient, servings: int) -> str | None:
     by_servings = {2: ing.amount_2p, 3: ing.amount_3p, 4: ing.amount_4p}
     return by_servings.get(servings) or ing.amount_2p
 
@@ -35,13 +35,13 @@ def card_to_recipe(card: CardExtraction, servings: int) -> Recipe:
     )
 
 
-def _empty(value) -> bool:
+def _empty(value: object) -> bool:
     if isinstance(value, Nutrition):
         return not value.per_portion and not value.per_100g
     return value in (None, "", [], {})
 
 
-def _copy_container(value):
+def _copy_container(value: object) -> object:
     """Copy a container value so the merged recipe doesn't alias the source's."""
     if isinstance(value, list):
         return [v.model_copy(deep=True) if isinstance(v, BaseModel) else v for v in value]

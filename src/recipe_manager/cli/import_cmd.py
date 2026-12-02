@@ -30,7 +30,7 @@ def _finish(
 ) -> None:
     accepted = []
     failed = False
-    payload_outcomes: list[dict] = []
+    payload_outcomes: list[dict[str, str | None]] = []
     for outcome in outcomes:
         if outcome.error:
             failed = True
@@ -126,7 +126,16 @@ def _finish(
 @click.option("--output", type=click.Path(path_type=Path), default=None)
 @click.option("--no-open", is_flag=True, help="Do not open the file in Paprika.")
 @handle_errors
-def import_hellofresh(images, title, url, servings, yes, offline, output, no_open):
+def import_hellofresh(
+    images: tuple[Path, ...],
+    title: str | None,
+    url: str | None,
+    servings: int | None,
+    yes: bool,
+    offline: bool,
+    output: Path | None,
+    no_open: bool,
+) -> None:
     """Import photographed HelloFresh recipe cards (front/back IMAGES)."""
     if not images and not title and not url:
         raise click.UsageError("Provide card IMAGES, --title, or --url.")
@@ -152,7 +161,7 @@ def import_hellofresh(images, title, url, servings, yes, offline, output, no_ope
 @click.option("--output", type=click.Path(path_type=Path), default=None)
 @click.option("--no-open", is_flag=True, help="Do not open the file in Paprika.")
 @handle_errors
-def import_url(urls, yes, output, no_open):
+def import_url(urls: tuple[str, ...], yes: bool, output: Path | None, no_open: bool) -> None:
     """Import recipes from any supported website URL."""
     as_json = bool((click.get_current_context().obj or {}).get("json"))
     cfg = load_config()

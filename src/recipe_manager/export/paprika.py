@@ -17,12 +17,12 @@ import httpx
 from PIL import Image
 
 from recipe_manager.errors import ExportError
-from recipe_manager.models import Recipe
+from recipe_manager.models import Ingredient, Recipe
 
 MAX_PHOTO_PX = 2048
 
 
-def _ingredient_line(ing) -> str:
+def _ingredient_line(ing: Ingredient) -> str:
     return f"{ing.amount} {ing.name}".strip() if ing.amount else ing.name
 
 
@@ -77,7 +77,7 @@ def _notes_text(recipe: Recipe) -> str:
     return "\n\n".join(blocks)
 
 
-def to_paprika_dict(recipe: Recipe, photo_bytes: bytes | None = None) -> dict:
+def to_paprika_dict(recipe: Recipe, photo_bytes: bytes | None = None) -> dict[str, object]:
     uid = str(uuid.uuid4()).upper()
     data = {
         "uid": uid,
