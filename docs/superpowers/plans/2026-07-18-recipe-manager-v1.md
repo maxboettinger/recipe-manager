@@ -195,8 +195,10 @@ def test_recipe_minimal_defaults():
 def test_recipe_full_roundtrip():
     r = Recipe(
         title="Bunny Burger mit Beyond Meat",
-        ingredients=[Ingredient(name="Karotten Buns", amount="2"),
-                     Ingredient(name="Olivenöl", pantry=True)],
+        ingredients=[
+            Ingredient(name="Karotten Buns", amount="2"),
+            Ingredient(name="Olivenöl", pantry=True),
+        ],
         steps=[Step(title="Kleine Vorbereitung", text="Backofen auf 220 °C vorheizen.")],
         nutrition=Nutrition(per_portion={"Brennwert": "968 kcal"}),
         tags=["Vegetarisch", "Family"],
@@ -1420,7 +1422,9 @@ def test_extract_card_happy_path(tmp_path):
     client = httpx.Client(transport=httpx.MockTransport(handler))
     card = extract_card(
         [_image(tmp_path, "front.jpg"), _image(tmp_path, "back.jpg")],
-        api_key="sk-or-test", model="google/gemini-3-flash-preview", client=client,
+        api_key="sk-or-test",
+        model="google/gemini-3-flash-preview",
+        client=client,
     )
     assert card.title == "Bunny Burger" and card.card_number == "24"
     body = json.loads(requests[0].content)
@@ -1662,13 +1666,14 @@ def test_card_to_recipe_picks_serving_amount():
 
 
 def test_merge_online_wins_card_fills_gaps():
-    online = Recipe(title="Online Title", description="", tips=[], card_number=None,
-                    total_time="40 Min.")
+    online = Recipe(
+        title="Online Title", description="", tips=[], card_number=None, total_time="40 Min."
+    )
     card = card_to_recipe(_card(), servings=2)
     merged = merge_recipes(online, card)
-    assert merged.title == "Online Title"          # online wins
-    assert merged.total_time == "40 Min."           # online wins
-    assert merged.card_number == "24"               # card fills gap
+    assert merged.title == "Online Title"  # online wins
+    assert merged.total_time == "40 Min."  # online wins
+    assert merged.card_number == "24"  # card fills gap
     assert merged.tips == ["Mit Margarine bestreichen."]  # card fills gap
 
 
@@ -1831,8 +1836,15 @@ from recipe_manager.models import Recipe
 from recipe_manager.sources.hellofresh_web import Candidate
 
 EDITABLE_FIELDS = [
-    "title", "description", "servings", "prep_time", "total_time",
-    "difficulty", "source", "source_url", "notes",
+    "title",
+    "description",
+    "servings",
+    "prep_time",
+    "total_time",
+    "difficulty",
+    "source",
+    "source_url",
+    "notes",
 ]
 
 
@@ -1984,9 +1996,7 @@ def test_run_isolates_failures():
         return httpx.Response(200, text=PAGE)
 
     client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
-    outcomes = UrlImporter(client=client).run(
-        ["https://example.org/bad", "https://example.org/ok"]
-    )
+    outcomes = UrlImporter(client=client).run(["https://example.org/bad", "https://example.org/ok"])
     assert outcomes[0].error is not None
     assert outcomes[1].recipe is not None
 ```
@@ -2369,9 +2379,7 @@ RECIPE = Recipe(title="Bunny Burger", servings="2")
 def _run(args, outcomes, tmp_path, monkeypatch, input=None):
     monkeypatch.setenv("RECIPE_MANAGER_CONFIG", str(tmp_path / "cfg"))
     with (
-        patch(
-            "recipe_manager.cli.import_cmd.HelloFreshImporter"
-        ) as hf_cls,
+        patch("recipe_manager.cli.import_cmd.HelloFreshImporter") as hf_cls,
         patch("recipe_manager.cli.import_cmd.UrlImporter") as url_cls,
         patch("recipe_manager.cli.import_cmd.open_in_paprika") as opener,
     ):
@@ -2386,7 +2394,8 @@ def test_import_hellofresh_writes_archive_and_opens(tmp_path, monkeypatch):
     result, opener = _run(
         ["import", "hellofresh", "--title", "Bunny", "--yes", "--output", str(out)],
         [ImportOutcome("Bunny", recipe=RECIPE)],
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
     )
     assert result.exit_code == 0, result.output
     files = list(out.glob("*.paprikarecipes"))
@@ -2396,10 +2405,19 @@ def test_import_hellofresh_writes_archive_and_opens(tmp_path, monkeypatch):
 
 def test_import_no_open_flag(tmp_path, monkeypatch):
     result, opener = _run(
-        ["import", "hellofresh", "--title", "B", "--yes", "--no-open",
-         "--output", str(tmp_path / "o")],
+        [
+            "import",
+            "hellofresh",
+            "--title",
+            "B",
+            "--yes",
+            "--no-open",
+            "--output",
+            str(tmp_path / "o"),
+        ],
         [ImportOutcome("B", recipe=RECIPE)],
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
     )
     assert result.exit_code == 0
     opener.assert_not_called()
@@ -2413,10 +2431,19 @@ def test_import_requires_input(tmp_path, monkeypatch):
 
 def test_failed_outcome_sets_exit_code(tmp_path, monkeypatch):
     result, _ = _run(
-        ["import", "hellofresh", "--title", "X", "--yes", "--no-open",
-         "--output", str(tmp_path / "o")],
+        [
+            "import",
+            "hellofresh",
+            "--title",
+            "X",
+            "--yes",
+            "--no-open",
+            "--output",
+            str(tmp_path / "o"),
+        ],
         [ImportOutcome("X", error="nicht gefunden")],
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
     )
     assert result.exit_code == 1
     assert "nicht gefunden" in result.output
@@ -2424,10 +2451,18 @@ def test_failed_outcome_sets_exit_code(tmp_path, monkeypatch):
 
 def test_import_url_command(tmp_path, monkeypatch):
     result, _ = _run(
-        ["import", "url", "https://example.org/r", "--yes", "--no-open",
-         "--output", str(tmp_path / "o")],
+        [
+            "import",
+            "url",
+            "https://example.org/r",
+            "--yes",
+            "--no-open",
+            "--output",
+            str(tmp_path / "o"),
+        ],
         [ImportOutcome("https://example.org/r", recipe=RECIPE)],
-        tmp_path, monkeypatch,
+        tmp_path,
+        monkeypatch,
     )
     assert result.exit_code == 0
     assert list((tmp_path / "o").glob("*.paprikarecipes"))
@@ -2482,8 +2517,7 @@ def _finish(
         out_dir = output or Path(cfg.output_dir)
         with httpx.Client(follow_redirects=True, timeout=20) as client:
             items = [
-                (r, download_photo(r.image_url, client) if r.image_url else None)
-                for r in accepted
+                (r, download_photo(r.image_url, client) if r.image_url else None) for r in accepted
             ]
         path = build_archive(items, out_dir)
         console.print(f"[green]✓[/] {len(accepted)} Rezept(e) → {path}")
@@ -2632,8 +2666,7 @@ def doctor() -> None:
     checks = [
         ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0]),
         ("QR decoder (zxing-cpp)", _check_zxing(), ""),
-        ("OpenRouter key", bool(config.get_key("openrouter")),
-         "recipes keys set openrouter"),
+        ("OpenRouter key", bool(config.get_key("openrouter")), "recipes keys set openrouter"),
         ("Config dir", True, str(config.config_dir())),
         ("hellofresh.de reachable", _check_network(), ""),
     ]

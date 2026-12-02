@@ -82,10 +82,12 @@ def test_parses_filters_dedupes_and_strips_title_suffix():
             "url": "https://www.hellofresh.de/recipes/search?q=bunny",
         },
         {  # non-recipe hellofresh page -> filtered
-            "title": "Blog", "url": "https://www.hellofresh.de/blog/bunny-burger",
+            "title": "Blog",
+            "url": "https://www.hellofresh.de/blog/bunny-burger",
         },
         {  # foreign domain -> filtered
-            "title": "Reddit", "url": "https://www.reddit.com/r/hellofresh/abc",
+            "title": "Reddit",
+            "url": "https://www.reddit.com/r/hellofresh/abc",
         },
         {  # no www, plain "| HelloFresh" suffix -> kept, suffix stripped
             "title": "Zweiter Treffer | HelloFresh",
@@ -151,9 +153,7 @@ from recipe_manager.sources.hellofresh_web import Candidate
 BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
 # Recipe pages only: a non-empty slug, not the search page; group(0) is the
 # canonical URL with query/fragment stripped.
-RECIPE_URL = re.compile(
-    r"^https?://(?:www\.)?hellofresh\.de/recipes/(?!search(?:$|[/?#]))[^/?#]+"
-)
+RECIPE_URL = re.compile(r"^https?://(?:www\.)?hellofresh\.de/recipes/(?!search(?:$|[/?#]))[^/?#]+")
 TITLE_SUFFIX = re.compile(r"\s*(?:Rezept\s*)?\|\s*HelloFresh\s*$", re.IGNORECASE)
 
 
@@ -256,9 +256,7 @@ def test_web_search_consulted_only_when_search_empty():
 
 def test_web_search_skipped_when_search_has_hits():
     seen = []
-    imp = HelloFreshImporter(
-        Config(), client=object(), web_search=lambda t: seen.append(t) or []
-    )
+    imp = HelloFreshImporter(Config(), client=object(), web_search=lambda t: seen.append(t) or [])
     with (
         patch("recipe_manager.importers.hellofresh.search", return_value=FALLBACK),
         patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),
@@ -406,40 +404,38 @@ Add the default web-search method after `_default_extract`:
 Replace `_extract_outcome` entirely:
 
 ```python
-    def _extract_outcome(
-        self, images: list[Path], title: str | None, servings: int, offline: bool
-    ) -> ImportOutcome:
-        ref = title or ", ".join(p.name for p in images)
-        hint: str | None = None
-        try:
-            card = self.extract(images) if images else None
-            if not title and card:
-                title = " ".join(p for p in [card.title, card.subtitle] if p).strip() or None
-            online = None
-            if title and not offline:
-                try:
-                    candidates = search(title, self.client)
-                    if not candidates:
-                        candidates = self.web_search(title)
-                    if candidates:
-                        picked = (
-                            self.choose(candidates) if len(candidates) > 1 else candidates[0]
-                        )
-                        if picked:
-                            online = fetch_recipe(picked.url, self.client, servings)
-                except (RecipeManagerError, httpx.HTTPError):
-                    # A failed online lookup must not discard a paid extraction.
-                    if card is None:
-                        raise
-                if online is None and not get_key("brave"):
-                    hint = HINT_BRAVE
-            card_recipe = card_to_recipe(card, servings) if card else None
-            recipe = merge_recipes(online, card_recipe)
-            if recipe is None:
-                raise SourceNotFound(f"Rezept nicht gefunden: {ref}")
-            return ImportOutcome(ref, recipe=recipe, hint=hint)
-        except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError) as exc:
-            return ImportOutcome(ref, error=str(exc), hint=hint)
+def _extract_outcome(
+    self, images: list[Path], title: str | None, servings: int, offline: bool
+) -> ImportOutcome:
+    ref = title or ", ".join(p.name for p in images)
+    hint: str | None = None
+    try:
+        card = self.extract(images) if images else None
+        if not title and card:
+            title = " ".join(p for p in [card.title, card.subtitle] if p).strip() or None
+        online = None
+        if title and not offline:
+            try:
+                candidates = search(title, self.client)
+                if not candidates:
+                    candidates = self.web_search(title)
+                if candidates:
+                    picked = self.choose(candidates) if len(candidates) > 1 else candidates[0]
+                    if picked:
+                        online = fetch_recipe(picked.url, self.client, servings)
+            except (RecipeManagerError, httpx.HTTPError):
+                # A failed online lookup must not discard a paid extraction.
+                if card is None:
+                    raise
+            if online is None and not get_key("brave"):
+                hint = HINT_BRAVE
+        card_recipe = card_to_recipe(card, servings) if card else None
+        recipe = merge_recipes(online, card_recipe)
+        if recipe is None:
+            raise SourceNotFound(f"Rezept nicht gefunden: {ref}")
+        return ImportOutcome(ref, recipe=recipe, hint=hint)
+    except (RecipeManagerError, httpx.HTTPError, ValidationError, OSError) as exc:
+        return ImportOutcome(ref, error=str(exc), hint=hint)
 ```
 
 - [ ] **Step 4: Run tests to verify they pass**
@@ -497,8 +493,16 @@ def test_hint_is_rendered(monkeypatch, tmp_path):
     with patch.object(HelloFreshImporter, "run", return_value=[outcome]):
         result = CliRunner().invoke(
             cli,
-            ["import", "hellofresh", "--title", "Bunny Burger", "--yes", "--no-open",
-             "--output", str(tmp_path)],
+            [
+                "import",
+                "hellofresh",
+                "--title",
+                "Bunny Burger",
+                "--yes",
+                "--no-open",
+                "--output",
+                str(tmp_path),
+            ],
         )
     assert "keys set brave" in result.output
 ```
@@ -541,10 +545,13 @@ def doctor() -> None:
     checks = [
         ("Python >= 3.13", sys.version_info >= (3, 13), sys.version.split()[0], True),
         ("QR decoder (zxing-cpp)", _check_zxing(), "", True),
-        ("OpenRouter key", bool(config.get_key("openrouter")),
-         "recipes keys set openrouter", True),
-        ("Brave Search key (optional)", bool(config.get_key("brave")),
-         "recipes keys set brave — aktiviert die Online-Titelsuche", False),
+        ("OpenRouter key", bool(config.get_key("openrouter")), "recipes keys set openrouter", True),
+        (
+            "Brave Search key (optional)",
+            bool(config.get_key("brave")),
+            "recipes keys set brave — aktiviert die Online-Titelsuche",
+            False,
+        ),
         ("Config dir", True, str(config.config_dir()), True),
         ("hellofresh.de reachable", _check_network(), "", True),
     ]
