@@ -88,3 +88,19 @@ def test_scrape_url_zero_minutes_yields_empty_total_time():
     )
     recipe = scrape_url("https://example.org/rezept", client)
     assert recipe.total_time == ""
+
+
+def test_scrape_url_missing_optional_fields():
+    page = """
+    <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"Recipe","name":"Toast"}
+    </script>
+    """
+    with httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=page))
+    ) as client:
+        recipe = scrape_url("https://example.org/toast", client)
+    assert recipe.title == "Toast"
+    assert recipe.description == recipe.image_url == recipe.servings == ""
+    assert recipe.ingredients == recipe.steps == []
+    assert recipe.nutrition.per_portion == {}

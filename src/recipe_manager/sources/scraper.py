@@ -17,12 +17,11 @@ GENERIC_HEADERS = {
 }
 
 
-def _try[T](fn: Callable[[], T | None], default: T | None = None) -> T | None:
+def _try[T](fn: Callable[[], T | None]) -> T | None:
     try:
-        value = fn()
-        return value if value is not None else default
+        return fn()
     except Exception:  # recipe-scrapers raises many exception types per missing field
-        return default
+        return None
 
 
 def scrape_url(url: str, client: httpx.Client) -> Recipe:
@@ -40,21 +39,21 @@ def scrape_url(url: str, client: httpx.Client) -> Recipe:
     title = _try(scraped.title)
     if not title:
         raise SourceNotFound(f"No recipe title found at {url}.")
-    instructions = _try(scraped.instructions, default="") or ""
+    instructions = _try(scraped.instructions) or ""
     steps = [Step(text=line.strip()) for line in instructions.split("\n") if line.strip()]
     total_minutes = _try(scraped.total_time)
-    nutrients = _try(scraped.nutrients, default={}) or {}
+    nutrients = _try(scraped.nutrients) or {}
     site = _try(scraped.site_name) or urlparse(url).netloc
     return Recipe(
         title=title,
-        description=_try(scraped.description, default="") or "",
-        ingredients=[Ingredient(name=i) for i in (_try(scraped.ingredients, default=[]) or [])],
+        description=_try(scraped.description) or "",
+        ingredients=[Ingredient(name=i) for i in (_try(scraped.ingredients) or [])],
         steps=steps,
         nutrition=Nutrition(per_portion={k: str(v) for k, v in nutrients.items()}),
-        servings=str(_try(scraped.yields, default="") or ""),
+        servings=str(_try(scraped.yields) or ""),
         total_time=f"{total_minutes} Min." if total_minutes else "",
         categories=[site] if site else [],
         source=site,
         source_url=url,
-        image_url=_try(scraped.image, default="") or "",
+        image_url=_try(scraped.image) or "",
     )

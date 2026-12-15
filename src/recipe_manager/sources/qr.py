@@ -50,10 +50,14 @@ def _first_url(results: Iterable[zxingcpp.Barcode]) -> str | None:
     return None
 
 
-def resolve_recipe_url(url: str, client: httpx.Client) -> str | None:
+def resolve_recipe_page(url: str, client: httpx.Client) -> httpx.Response | None:
     try:
         resp = client.get(url)
     except httpx.HTTPError:
         return None
-    final = str(resp.url)
-    return final if "/recipes/" in final else None
+    return resp if "/recipes/" in str(resp.url) else None
+
+
+def resolve_recipe_url(url: str, client: httpx.Client) -> str | None:
+    page = resolve_recipe_page(url, client)
+    return str(page.url) if page is not None else None

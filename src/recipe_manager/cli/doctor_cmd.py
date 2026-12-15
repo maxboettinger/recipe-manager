@@ -4,15 +4,17 @@ import json
 import sys
 
 import click
-import httpx
 from rich.table import Table
 
 from recipe_manager import config
 from recipe_manager.cli.main import cli, console, handle_errors
-from recipe_manager.sources.hellofresh_web import BASE, HEADERS
 
 
 def _check_network() -> bool:
+    import httpx
+
+    from recipe_manager.sources.hellofresh_web import BASE, HEADERS
+
     try:
         resp = httpx.get(BASE, headers=HEADERS, timeout=10, follow_redirects=True)
         return resp.status_code < 500
