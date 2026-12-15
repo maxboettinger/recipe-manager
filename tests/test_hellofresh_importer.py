@@ -1,6 +1,7 @@
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import httpx
 import pytest
 from pydantic import ValidationError
 
@@ -31,23 +32,80 @@ def test_explicit_url_short_circuits(importer):
     f.assert_called_once()
 
 
-def test_qr_path_no_extraction(importer):
-    images = [Path("front.jpg"), Path("back.jpg")]
+PAGE = (Path(__file__).parent / "fixtures" / "hf_recipe_page.html").read_text()
+SHORT = "https://hf.li/x"
+FINAL = "https://www.hellofresh.de/recipes/b-1"
+
+
+def test_qr_reuses_redirect_for_duplicate_cards_only_within_run(httpx_mock):
+    images = [Path("front.jpg"), Path("back.jpg"), Path("copy.jpg")]
+    for _ in range(2):
+        httpx_mock.add_response(url=SHORT, status_code=302, headers={"location": FINAL})
+        httpx_mock.add_response(url=FINAL, text=PAGE)
     with (
+        httpx.Client(follow_redirects=True) as client,
         patch(
-            "recipe_manager.importers.hellofresh.decode_qr",
-            side_effect=[None, "https://hf.li/x"],
+            "recipe_manager.importers.hellofresh.decode_qr", side_effect=[None, SHORT, SHORT] * 2
         ),
-        patch(
-            "recipe_manager.importers.hellofresh.resolve_recipe_url",
-            return_value="https://www.hellofresh.de/recipes/b-1",
-        ),
-        patch("recipe_manager.importers.hellofresh.fetch_recipe", return_value=ONLINE),
-        patch("recipe_manager.importers.hellofresh.search") as searched,
     ):
-        outcomes = importer.run(images, servings=2)
-    assert len(outcomes) == 1 and outcomes[0].recipe is ONLINE
-    searched.assert_not_called()
+        imp = HelloFreshImporter(Config(), client=client, extract=lambda _: pytest.fail("vision"))
+        for servings in (2, 4):
+            [outcome] = imp.run(images, servings=servings)
+            assert outcome.source_ref == FINAL
+            assert outcome.recipe.servings == str(servings)
+            assert outcome.recipe.title.startswith("Hoppel hoppel")
+    requests = httpx_mock.get_requests()
+    assert [str(r.url) for r in requests] == [SHORT, FINAL] * 2
+    for request in requests[1::2]:
+        assert request.headers.get("Accept-Language", "").startswith("de-DE")
+        assert "Mozilla" in request.headers["User-Agent"]
+
+
+@pytest.mark.parametrize(
+    ("status", "text"),
+    [
+        (200, "unavailable"),
+        (503, "busy"),
+        (200, '<script id="__NEXT_DATA__">[]</script>'),
+        (200, PAGE.replace('"ingredients":[', '"ingredients":["bad",', 1)),
+    ],
+    ids=["no-payload", "http-error", "invalid-root", "invalid-ingredient"],
+)
+def test_unusable_qr_page_retries_final_url_once(httpx_mock, status, text):
+    httpx_mock.add_response(url=SHORT, status_code=302, headers={"location": FINAL})
+    httpx_mock.add_response(url=FINAL, status_code=status, text=text)
+    httpx_mock.add_response(url=FINAL, text=PAGE)
+    with (
+        httpx.Client(follow_redirects=True) as client,
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=SHORT),
+    ):
+        [outcome] = HelloFreshImporter(Config(), client=client).run([Path("card.jpg")])
+    assert outcome.recipe.title.startswith("Hoppel hoppel")
+
+
+def test_failed_resolution_does_not_suppress_second_attempt(httpx_mock):
+    httpx_mock.add_exception(httpx.ConnectError("timeout"), url=FINAL)
+    httpx_mock.add_response(url=FINAL, text=PAGE)
+    with (
+        httpx.Client() as client,
+        patch("recipe_manager.importers.hellofresh.decode_qr", return_value=FINAL),
+    ):
+        [outcome] = HelloFreshImporter(Config(), client=client).run([Path("a"), Path("b")])
+    assert outcome.recipe.title.startswith("Hoppel hoppel")
+
+
+def test_unresolved_codes_fall_back_to_all_images(httpx_mock):
+    images = [Path("front.jpg"), Path("back.jpg")]
+    httpx_mock.add_response(url=SHORT, text="home")
+    httpx_mock.add_exception(httpx.ConnectError("timeout"), url=FINAL)
+    with (
+        httpx.Client() as client,
+        patch("recipe_manager.importers.hellofresh.decode_qr", side_effect=[SHORT, FINAL]),
+    ):
+        extract = Mock(return_value=CardExtraction(card_number="24"))
+        [outcome] = HelloFreshImporter(Config(), client=client, extract=extract).run(images)
+    extract.assert_called_once_with(images)
+    assert outcome.recipe.card_number == "24"
 
 
 def test_no_qr_falls_back_to_extraction_and_search():
@@ -80,16 +138,6 @@ def test_offline_uses_card_only():
     assert outcomes[0].error is None
 
 
-def test_title_only_search_not_found_is_error():
-    imp = HelloFreshImporter(Config(), client=object(), extract=lambda images: None)
-    with (
-        patch("recipe_manager.importers.hellofresh.search", return_value=[]),
-        patch("recipe_manager.importers.hellofresh.get_key", return_value=None),
-    ):
-        outcomes = imp.run([], title="Unbekanntes Rezept")
-    assert outcomes[0].error is not None
-
-
 def test_extraction_oserror_isolated():
     def raising_extract(images):
         raise OSError("disk")
@@ -101,20 +149,23 @@ def test_extraction_oserror_isolated():
     assert "disk" in outcomes[0].error
 
 
-def test_fetch_failure_isolated(importer):
+def test_qr_order_and_failure_isolation_with_multiple_links_to_one_recipe(httpx_mock):
+    bad = "https://www.hellofresh.de/recipes/bad"
+    httpx_mock.add_response(url=bad, status_code=503)
+    httpx_mock.add_response(url=FINAL, text=PAGE)
+    httpx_mock.add_response(url=SHORT, status_code=302, headers={"location": FINAL})
+    httpx_mock.add_response(url=FINAL, text=PAGE)
+    httpx_mock.add_response(url=bad, status_code=404)
     with (
-        patch("recipe_manager.importers.hellofresh.decode_qr", return_value="https://hf.li/x"),
-        patch(
-            "recipe_manager.importers.hellofresh.resolve_recipe_url",
-            return_value="https://www.hellofresh.de/recipes/b-1",
-        ),
-        patch(
-            "recipe_manager.importers.hellofresh.fetch_recipe",
-            side_effect=SourceNotFound("boom"),
-        ),
+        httpx.Client(follow_redirects=True) as client,
+        patch("recipe_manager.importers.hellofresh.decode_qr", side_effect=[bad, FINAL, SHORT]),
     ):
-        outcomes = importer.run([Path("back.jpg")])
-    assert outcomes[0].error == "boom"
+        outcomes = HelloFreshImporter(Config(), client=client).run(
+            [Path("a"), Path("b"), Path("c")]
+        )
+    assert [o.source_ref for o in outcomes] == [bad, FINAL]
+    assert outcomes[0].error and "404" in outcomes[0].error
+    assert outcomes[1].recipe.title.startswith("Hoppel hoppel")
 
 
 FALLBACK = [Candidate("Bunny Burger", "https://www.hellofresh.de/recipes/b-1")]

@@ -17,9 +17,10 @@ from recipe_manager.sources.hellofresh_web import (
     Candidate,
     fetch_recipe,
     new_client,
+    parse_recipe_page,
     search,
 )
-from recipe_manager.sources.qr import decode_qr, resolve_recipe_url
+from recipe_manager.sources.qr import decode_qr, resolve_recipe_page
 from recipe_manager.sources.web_search import search_brave
 
 HINT_BRAVE = "Tipp: 'recipes keys set brave' aktiviert die Online-Titelsuche."
@@ -69,25 +70,35 @@ class HelloFreshImporter:
     ) -> list[ImportOutcome]:
         if url:
             return [self._fetch_outcome(url, servings)]
-        outcomes: list[ImportOutcome] = []
-        qr_urls: list[str] = []
-        matched_images: set[Path] = set()
-        if not offline:
-            for image in images:
-                raw = decode_qr(image)
-                if not raw:
+        if not offline and images:
+            outcomes = self._qr_outcomes(images, servings)
+            if outcomes:
+                return outcomes
+        if images or title:
+            return [self._extract_outcome(images, title, servings, offline)]
+        return []
+
+    def _qr_outcomes(self, images: list[Path], servings: int) -> list[ImportOutcome]:
+        by_url: dict[str, ImportOutcome | None] = {}
+        resolved: set[str] = set()
+        for image in images:
+            raw = decode_qr(image)
+            if not raw or raw in resolved:
+                continue
+            page = resolve_recipe_page(raw, self.client)
+            if page is None:
+                continue
+            url = str(page.url)
+            if by_url.get(url) is None:
+                try:
+                    recipe = parse_recipe_page(page, servings)
+                except (RecipeManagerError, ValidationError):
+                    # Keep the original direct fetch for failed or incomplete redirect pages.
+                    by_url[url] = None
                     continue
-                resolved = resolve_recipe_url(raw, self.client)
-                if resolved:
-                    matched_images.add(image)
-                    if resolved not in qr_urls:
-                        qr_urls.append(resolved)
-        for recipe_url in qr_urls:
-            outcomes.append(self._fetch_outcome(recipe_url, servings))
-        remaining = [i for i in images if i not in matched_images]
-        if not qr_urls and (remaining or title):
-            outcomes.append(self._extract_outcome(remaining, title, servings, offline))
-        return outcomes
+                by_url[url] = ImportOutcome(url, recipe=recipe)
+            resolved.update((raw, url))
+        return [outcome or self._fetch_outcome(url, servings) for url, outcome in by_url.items()]
 
     def _fetch_outcome(self, url: str, servings: int) -> ImportOutcome:
         try:

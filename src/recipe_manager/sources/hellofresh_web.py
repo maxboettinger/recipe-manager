@@ -132,7 +132,10 @@ def _parse_recipe(raw: dict[str, Any], servings: int) -> Recipe:
 
 
 def fetch_recipe(url: str, client: httpx.Client, servings: int = 2) -> Recipe:
-    resp = client.get(url, headers=HEADERS)
+    return parse_recipe_page(client.get(url, headers=HEADERS), servings)
+
+
+def parse_recipe_page(resp: httpx.Response, servings: int) -> Recipe:
     try:
         resp.raise_for_status()
     except httpx.HTTPStatusError as exc:
@@ -140,11 +143,16 @@ def fetch_recipe(url: str, client: httpx.Client, servings: int = 2) -> Recipe:
             f"HelloFresh returned {exc.response.status_code} for {exc.request.url}"
         ) from exc
     data = _next_data(resp.text)
-    raw = ((data.get("props") or {}).get("pageProps") or {}).get("ssrPayload") or {}
-    recipe = raw.get("recipe")
-    if not recipe:
-        raise SourceNotFound(f"No recipe payload found at {url}.")
-    return _parse_recipe(recipe, servings)
+    try:
+        recipe = data["props"]["pageProps"]["ssrPayload"]["recipe"]
+    except (KeyError, TypeError):
+        recipe = None
+    if not isinstance(recipe, dict) or not recipe:
+        raise SourceNotFound(f"No recipe payload found at {resp.url}.")
+    try:
+        return _parse_recipe(recipe, servings)
+    except (AttributeError, KeyError, TypeError) as exc:
+        raise SourceNotFound(f"Invalid recipe payload at {resp.url}.") from exc
 
 
 def _walk_candidates(node: object, found: dict[str, str]) -> None:

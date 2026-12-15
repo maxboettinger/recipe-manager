@@ -15,8 +15,8 @@ Importers are the pipeline conductors: they call into @/src/recipe_manager/sourc
 `hellofresh.py::HelloFreshImporter.run()` implements the per-card flow from the design spec:
 
 1. **Explicit `--url` short-circuits everything** — fetch and return immediately.
-2. **QR first (skipped with `--offline`)**: every image is tried with `decode_qr`; hits are resolved through redirects by `resolve_recipe_url` and must land on a `/recipes/` URL. Each unique resolved URL becomes one fetched outcome (deduplicated, so front+back photos of the same card yield one recipe).
-3. **Fallback only if no QR resolved**: remaining images go through `self.extract` (vision LLM) once; the extracted (or `--title`-supplied) title is looked up online in `_extract_outcome`; with multiple candidates the injected `choose` callable picks one; the online recipe and card extraction are combined by `merge_recipes` (online wins). `--offline` skips online lookup entirely and uses the card-only recipe. If neither online nor card data exists, the outcome is a `SourceNotFound` error.
+2. **QR lookup** runs unless the user selected `--offline`. The importer parses the response after redirects and keeps one outcome per final recipe URL in first-seen order. Once a page parses, repeated copies of that QR link or final URL need no request in this run. An unresolved link can retry on another image. If a recipe page fails to load or parse and no later image supplies it, the importer fetches its final URL once more.
+3. **Fallback** runs only when no QR link resolves to a recipe URL. The importer sends all supplied images to vision once. It looks up the supplied or extracted title unless offline, then merges the results with online fields taking priority. An explicit title without images skips vision.
 
 **Online lookup fallback order** (in `_extract_outcome`, title path only): `search()` from @/src/recipe_manager/sources/hellofresh_web.py runs first; if it returns no candidates (its usual live-site behavior, see @/src/recipe_manager/sources/docs.md), `self.web_search(title)` runs next — the injected hook, defaulting to `_default_web_search`, which returns `[]` if no `brave` key is configured and otherwise calls `search_brave` from @/src/recipe_manager/sources/web_search.py. Either source's candidates flow through the same `choose`/`fetch_recipe` steps.
 
@@ -30,7 +30,7 @@ Importers are the pipeline conductors: they call into @/src/recipe_manager/sourc
 
 ### Things to Know
 
-- **One card per run pattern**: if *any* QR resolves in a batch, the extraction fallback is not entered at all (`if not qr_urls and ...`), so non-QR images from other cards in the same invocation are silently ignored. This is a documented v1 behavior (see @/README.md "Known v1 limitations").
+- **One card per run pattern**: if *any* QR resolves in a batch, the extraction fallback is not entered at all, so non-QR images from other cards in the same invocation are silently ignored. This is a documented v1 behavior (see @/README.md "Known v1 limitations").
 - Extraction is lazy by design: the QR happy path never calls the vision LLM (cost €0.00).
 - Failures are isolated per item: `_fetch_outcome` / `_extract_outcome` catch `RecipeManagerError`, `httpx.HTTPError`, `ValidationError`, and `OSError`, converting them to `ImportOutcome.error` (unless a card extraction rescues the outcome, see above) — so one bad card doesn't abort a batch; the CLI turns any error into a non-zero exit.
 - The default `choose` is `lambda candidates: candidates[0]`; the interactive picker is only wired in by the CLI layer. The default `web_search` is `_default_web_search`, gated on the `brave` key being configured.

@@ -7,6 +7,8 @@ import httpx
 import zxingcpp
 from PIL import Image, ImageOps
 
+from recipe_manager.sources.hellofresh_web import HEADERS
+
 
 def _attempts(image: Image.Image) -> Iterator[Image.Image]:
     """Yield progressively more aggressive preprocessed variants of `image`.
@@ -50,10 +52,9 @@ def _first_url(results: Iterable[zxingcpp.Barcode]) -> str | None:
     return None
 
 
-def resolve_recipe_url(url: str, client: httpx.Client) -> str | None:
+def resolve_recipe_page(url: str, client: httpx.Client) -> httpx.Response | None:
     try:
-        resp = client.get(url)
+        resp = client.get(url, headers=HEADERS)
     except httpx.HTTPError:
         return None
-    final = str(resp.url)
-    return final if "/recipes/" in final else None
+    return resp if "/recipes/" in str(resp.url) else None
