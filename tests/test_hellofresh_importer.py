@@ -54,7 +54,11 @@ def test_qr_reuses_redirect_for_duplicate_cards_only_within_run(httpx_mock):
             assert outcome.source_ref == FINAL
             assert outcome.recipe.servings == str(servings)
             assert outcome.recipe.title.startswith("Hoppel hoppel")
-    assert [str(r.url) for r in httpx_mock.get_requests()] == [SHORT, FINAL] * 2
+    requests = httpx_mock.get_requests()
+    assert [str(r.url) for r in requests] == [SHORT, FINAL] * 2
+    for request in requests[1::2]:
+        assert request.headers.get("Accept-Language", "").startswith("de-DE")
+        assert "Mozilla" in request.headers["User-Agent"]
 
 
 @pytest.mark.parametrize(

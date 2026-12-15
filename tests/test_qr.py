@@ -6,7 +6,7 @@ import qrcode
 import zxingcpp
 from PIL import Image
 
-from recipe_manager.sources.qr import decode_qr, resolve_recipe_url
+from recipe_manager.sources.qr import decode_qr, resolve_recipe_page
 
 
 def _qr_image(tmp_path: Path, payload: str) -> Path:
@@ -63,7 +63,7 @@ def test_decode_qr_none_for_truncated_image(tmp_path):
     assert decode_qr(bad) is None
 
 
-def test_resolve_recipe_url_follows_redirect():
+def test_resolve_recipe_page_follows_redirect():
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == "hf.li":
             return httpx.Response(
@@ -72,15 +72,15 @@ def test_resolve_recipe_url_follows_redirect():
         return httpx.Response(200, text="ok")
 
     client = httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True)
-    assert (
-        resolve_recipe_url("https://hf.li/abc", client)
-        == "https://www.hellofresh.de/recipes/bunny-burger-1"
-    )
+    page = resolve_recipe_page("https://hf.li/abc", client)
+    assert page is not None
+    assert str(page.url) == "https://www.hellofresh.de/recipes/bunny-burger-1"
+    assert page.text == "ok"
 
 
-def test_resolve_recipe_url_rejects_non_recipe():
+def test_resolve_recipe_page_rejects_non_recipe():
     client = httpx.Client(
         transport=httpx.MockTransport(lambda r: httpx.Response(200, text="home")),
         follow_redirects=True,
     )
-    assert resolve_recipe_url("https://www.hellofresh.de/", client) is None
+    assert resolve_recipe_page("https://www.hellofresh.de/", client) is None
